@@ -1,6 +1,7 @@
 package com.yousser.clock
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -32,7 +33,7 @@ class SmokeTest {
         )
         Store.upsertAlarm(ctx, alarm)
         Scheduler.schedule(ctx, alarm)
-        val rang = device.wait(Until.hasObject(By.textContains("المنبه يرن")), 150_000L)
+        val rang = device.wait(Until.hasObject(By.textContains(ctx.getString(R.string.ring_alarm_ringing))), 150_000L)
         assertTrue("Alarm did not ring within 150 seconds", rang)
         device.pressBack()
         Scheduler.cancel(ctx, alarm.id)
@@ -41,10 +42,18 @@ class SmokeTest {
 
     @Test
     fun fiveSecondTimerRings() {
-        val end = System.currentTimeMillis() + 5_000L
-        Store.saveTimer(ctx, TimerState(TimerMode.RUNNING, end, 0L))
-        Scheduler.scheduleTimer(ctx, end)
-        val rang = device.wait(Until.hasObject(By.textContains("انتهى المؤقت")), 40_000L)
+        // Five seconds, counted on the elapsed clock like the app does.
+        val nowW = System.currentTimeMillis()
+        val nowE = SystemClock.elapsedRealtime()
+        val state = TimerState(
+            mode = TimerMode.RUNNING,
+            endAtElapsed = nowE + 5_000L,
+            remainingMs = 0L,
+            endAtWall = nowW + 5_000L
+        )
+        Store.saveTimer(ctx, state)
+        Scheduler.scheduleTimer(ctx, state)
+        val rang = device.wait(Until.hasObject(By.textContains(ctx.getString(R.string.ring_timer_finished))), 40_000L)
         assertTrue("Timer did not ring within 40 seconds", rang)
         device.pressBack()
         Scheduler.cancelTimer(ctx)

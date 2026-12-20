@@ -32,8 +32,11 @@ object Upcoming {
         nm.deleteNotificationChannel(OLD_CHANNEL_ID)
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "قبل الرنين", NotificationManager.IMPORTANCE_LOW)
-                    .apply { description = "إشعار قبل رنين المنبه بعشر دقائق" }
+                NotificationChannel(
+                    CHANNEL_ID,
+                    ctx.getString(R.string.channel_upcoming_name),
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply { description = ctx.getString(R.string.channel_upcoming_description) }
             )
         }
     }
@@ -57,8 +60,10 @@ object Upcoming {
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("المنبه يرن الساعة $time")
-            .setContentText(alarm.label.ifEmpty { "بعد ${AlarmMath.PRE_RING_MINUTES} دقائق" })
+            .setContentTitle(ctx.getString(R.string.upcoming_title, time))
+            .setContentText(
+                alarm.label.ifEmpty { ctx.getString(R.string.upcoming_in, AlarmMath.PRE_RING_MINUTES) }
+            )
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(
@@ -67,7 +72,7 @@ object Upcoming {
             )
             .setContentIntent(open)
             .setAutoCancel(true)
-            .addAction(0, "تخطي", skip)
+            .addAction(0, ctx.getString(R.string.skip), skip)
             .build()
         ctx.getSystemService(NotificationManager::class.java).notify(notificationId(alarm.id), n)
     }

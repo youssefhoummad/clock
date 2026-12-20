@@ -35,11 +35,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yousser.clock.R
 import com.yousser.clock.data.Store
 import com.yousser.clock.util.Fmt
 import kotlinx.coroutines.delay
@@ -140,13 +144,16 @@ class RingActivity : ComponentActivity() {
 
 @Composable
 private fun RingScreen(kind: String, alarmId: Int, snoozeLeft: Boolean, onSnooze: () -> Unit, onDismiss: () -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ctx = LocalContext.current
     val alarm = remember(alarmId) { Store.alarm(ctx, alarmId) }
     // The clock on the ring screen keeps ticking while the alarm rings.
     var now by remember { mutableStateOf(Date()) }
+    // Re-read every second, so the warning goes away as soon as the member raises the volume.
+    var muted by remember { mutableStateOf(RingService.alarmStreamMuted(ctx)) }
     LaunchedEffect(Unit) {
         while (true) {
             now = Date()
+            muted = RingService.alarmStreamMuted(ctx)
             delay(1000L - System.currentTimeMillis() % 1000L)
         }
     }
@@ -162,7 +169,9 @@ private fun RingScreen(kind: String, alarmId: Int, snoozeLeft: Boolean, onSnooze
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = if (kind == RingService.KIND_TIMER) "انتهى المؤقت" else "المنبه يرن",
+                    text = stringResource(
+                        if (kind == RingService.KIND_TIMER) R.string.ring_timer_finished else R.string.ring_alarm_ringing
+                    ),
                     color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium
                 )
                 Text(
@@ -172,6 +181,16 @@ private fun RingScreen(kind: String, alarmId: Int, snoozeLeft: Boolean, onSnooze
                 val label = alarm?.label.orEmpty()
                 if (label.isNotEmpty()) {
                     Text(text = label, color = Color(0xFFBDBDBD), fontSize = 18.sp)
+                }
+                // A ring the member cannot hear must say why, instead of looking like a broken alarm.
+                if (muted) {
+                    Text(
+                        text = stringResource(R.string.ring_volume_zero),
+                        color = Color(0xFFFFB4AB),
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 14.dp)
+                    )
                 }
             }
             Row(
@@ -183,13 +202,18 @@ private fun RingScreen(kind: String, alarmId: Int, snoozeLeft: Boolean, onSnooze
                         onClick = onSnooze,
                         modifier = Modifier.weight(1f).height(64.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A3D46))
-                    ) { Text("غفوة ${Store.snoozeMinutes(ctx)} دقائق", fontSize = 18.sp) }
+                    ) {
+                        Text(
+                            stringResource(R.string.ring_snooze_for, Store.snoozeMinutes(ctx)),
+                            fontSize = 18.sp
+                        )
+                    }
                 }
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f).height(64.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2F7DF6))
-                ) { Text("إيقاف", fontSize = 18.sp) }
+                ) { Text(stringResource(R.string.stop), fontSize = 18.sp) }
             }
             Spacer(Modifier.height(8.dp))
         }

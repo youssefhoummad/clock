@@ -4,7 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import com.yousser.clock.data.Store
+import com.yousser.clock.data.TimerMath
 import com.yousser.clock.data.TimerMode
 import com.yousser.clock.data.TimerState
 
@@ -41,6 +43,13 @@ class AlarmReceiver : BroadcastReceiver() {
             Scheduler.ACTION_TIMER -> {
                 val t = Store.timer(context)
                 if (t.mode != TimerMode.RUNNING) return
+                // The timer is counted on the elapsed clock. If the system clock moved forward the
+                // alarm fires early: arm it again for the time that is really left, and do not ring.
+                val left = TimerMath.remaining(t, SystemClock.elapsedRealtime())
+                if (left > 0L) {
+                    Scheduler.scheduleTimer(context, t)
+                    return
+                }
                 Store.saveTimer(context, TimerState())
                 startRing(context, RingService.KIND_TIMER, -1, false)
             }

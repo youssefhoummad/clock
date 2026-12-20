@@ -4,9 +4,11 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import com.yousser.clock.ui.MainActivity
 import com.yousser.clock.data.Alarm
 import com.yousser.clock.data.Store
+import com.yousser.clock.data.TimerMath
 import com.yousser.clock.data.TimerMode
 import com.yousser.clock.data.TimerState
 import java.time.ZonedDateTime
@@ -141,8 +143,14 @@ object Scheduler {
         )
     }
 
-    fun scheduleTimer(ctx: Context, endAtWall: Long) {
-        alarmManager(ctx).setAlarmClock(AlarmManager.AlarmClockInfo(endAtWall, showIntent(ctx)), timerIntent(ctx))
+    /**
+     * Arms the timer for the time it has left. AlarmManager counts in wall time, so the deadline is
+     * converted from the elapsed clock at the moment of arming; the timer itself keeps running on
+     * elapsed time, and AlarmReceiver re-arms it if the system clock moves forward.
+     */
+    fun scheduleTimer(ctx: Context, t: TimerState) {
+        val at = TimerMath.endWall(t, System.currentTimeMillis(), SystemClock.elapsedRealtime())
+        alarmManager(ctx).setAlarmClock(AlarmManager.AlarmClockInfo(at, showIntent(ctx)), timerIntent(ctx))
     }
 
     fun cancelTimer(ctx: Context) {
@@ -151,8 +159,9 @@ object Scheduler {
 
     /** After a reboot the timer alarm is gone; re-arm it when the timer is still running. */
     fun rearmTimer(ctx: Context, t: TimerState) {
-        if (t.mode == TimerMode.RUNNING && t.endAtWall > System.currentTimeMillis()) {
-            scheduleTimer(ctx, t.endAtWall)
+        val left = TimerMath.remaining(t, SystemClock.elapsedRealtime())
+        if (t.mode == TimerMode.RUNNING && left > 0L) {
+            scheduleTimer(ctx, t)
         }
     }
 }

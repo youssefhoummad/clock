@@ -236,18 +236,24 @@ class RingService : Service() {
                 .putExtra(EXTRA_ID, id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val title = if (kind == KIND_TIMER) "انتهى المؤقت" else "المنبه يرن"
+        val title = getString(
+            if (kind == KIND_TIMER) R.string.ring_timer_finished else R.string.ring_alarm_ringing
+        )
+        // A ring nobody can hear must say so, here and on the ring screen.
+        val text = getString(
+            if (alarmStreamMuted(this)) R.string.ring_volume_zero else R.string.ring_tap_to_stop
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText("اضغط لإيقاف الرنين")
+            .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setOngoing(true)
             .setContentIntent(fullScreen)
             .setFullScreenIntent(fullScreen, true)
-            .addAction(0, "إيقاف", stop)
+            .addAction(0, getString(R.string.stop), stop)
             .build()
     }
 
@@ -282,6 +288,13 @@ class RingService : Service() {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
+        /**
+         * True when the alarm stream is at zero. The ringtone then plays silently, so the ring screen
+         * and the ring notification say so instead of leaving a silent alarm unexplained.
+         */
+        fun alarmStreamMuted(context: Context): Boolean =
+            context.getSystemService(AudioManager::class.java)?.getStreamVolume(AudioManager.STREAM_ALARM) == 0
+
         /** A ring is over without a snooze: a one-time "delete after ring" alarm is removed. */
         fun finishRing(context: Context, kind: String, id: Int) {
             if (kind == KIND_ALARM && id >= 0) Store.finishRing(context, id)
@@ -298,15 +311,23 @@ class RingService : Service() {
         fun createChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "المنبه والمؤقت", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "تنبيهات رنين المنبه والمؤقت"
+                NotificationChannel(
+                    CHANNEL_ID,
+                    context.getString(R.string.channel_ring_name),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = context.getString(R.string.channel_ring_description)
                     setSound(null, null)
                     enableVibration(false)
                 }
             )
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_FALLBACK, "رنين بديل", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "يظهر عندما لا يمكن تشغيل نغمة المنبه"
+                NotificationChannel(
+                    CHANNEL_FALLBACK,
+                    context.getString(R.string.channel_fallback_name),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = context.getString(R.string.channel_fallback_description)
                     setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), ALARM_ATTRIBUTES)
                     enableVibration(true)
                 }
@@ -321,8 +342,8 @@ class RingService : Service() {
             )
             val n = NotificationCompat.Builder(context, CHANNEL_FALLBACK)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("انتهى المؤقت")
-                .setContentText("انتهى المؤقت أثناء إغلاق التطبيق أو إعادة تشغيل الهاتف")
+                .setContentTitle(context.getString(R.string.ring_timer_finished))
+                .setContentText(context.getString(R.string.timer_finished_body))
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(open)
                 .setAutoCancel(true)
@@ -344,8 +365,16 @@ class RingService : Service() {
             )
             val n = NotificationCompat.Builder(context, CHANNEL_FALLBACK)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(if (kind == KIND_TIMER) "انتهى المؤقت" else "المنبه يرن")
-                .setContentText("اضغط لإيقاف الرنين")
+                .setContentTitle(
+                    context.getString(
+                        if (kind == KIND_TIMER) R.string.ring_timer_finished else R.string.ring_alarm_ringing
+                    )
+                )
+                .setContentText(
+                    context.getString(
+                        if (alarmStreamMuted(context)) R.string.ring_volume_zero else R.string.ring_tap_to_stop
+                    )
+                )
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

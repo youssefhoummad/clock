@@ -50,10 +50,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yousser.clock.R
 import com.yousser.clock.data.Alarm
 import com.yousser.clock.alarm.AlarmMath
 import com.yousser.clock.alarm.Scheduler
@@ -84,10 +86,14 @@ fun AlarmTab(onMenu: () -> Unit, selected: Set<Int>, onSelectedChange: (Set<Int>
     val resumes = rememberResumeCount()
     LaunchedEffect(resumes) { alarms = Store.alarms(ctx) }
     val soonest = alarms.filter { it.enabled }.minOfOrNull { Scheduler.nextRing(ctx, it, now) }
+    val res = ctx.resources
     val subtitle = if (soonest != null) {
-        "التنبيه بعد ${Fmt.hoursMinutes(AlarmMath.wholeMinutesUntil(now, soonest))}"
+        stringResource(
+            R.string.alarm_next_in,
+            Fmt.hoursMinutes(res, AlarmMath.wholeMinutesUntil(now, soonest))
+        )
     } else {
-        "لا يوجد منبه مفعل"
+        stringResource(R.string.alarm_none)
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -99,7 +105,7 @@ fun AlarmTab(onMenu: () -> Unit, selected: Set<Int>, onSelectedChange: (Set<Int>
                     onSelectAll = { onSelectedChange(alarms.map { it.id }.toSet()) }
                 )
             } else {
-                Header("المنبه", onMenu) {}
+                Header(stringResource(R.string.tab_alarm), onMenu) {}
             }
             Text(
                 text = subtitle,
@@ -136,6 +142,8 @@ fun AlarmTab(onMenu: () -> Unit, selected: Set<Int>, onSelectedChange: (Set<Int>
                 }
             }
         }
+        // Read outside the semantics lambda: a resource read is a composable call.
+        val addLabel = stringResource(R.string.alarm_add)
         if (!selecting) RoundButton(
             onClick = {
                 sheetFor = null
@@ -144,7 +152,7 @@ fun AlarmTab(onMenu: () -> Unit, selected: Set<Int>, onSelectedChange: (Set<Int>
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(horizontal = 24.dp, vertical = 16.dp)
-                .semantics { contentDescription = "إضافة منبه" }
+                .semantics { contentDescription = addLabel }
         ) {
             Glyph("plus", Blue, Modifier.size(26.dp))
         }
@@ -173,7 +181,8 @@ private fun AlarmCard(
     onLongClick: () -> Unit
 ) {
     val timeColor = if (alarm.enabled) Ink else Faint
-    val sub = listOf(alarm.label, AlarmMath.repeatLabel(alarm.daysMask)).filter { it.isNotEmpty() }.joinToString(" · ")
+    val res = LocalContext.current.resources
+    val sub = listOf(alarm.label, Fmt.repeatLabel(res, alarm.daysMask)).filter { it.isNotEmpty() }.joinToString(" · ")
     val ring = if (selected) Modifier.border(2.dp, Blue, RoundedCornerShape(18.dp)) else Modifier
     Card(Modifier.then(ring).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         Row(
@@ -215,20 +224,22 @@ private fun SelectionHeader(count: Int, onClose: () -> Unit, onSelectAll: () -> 
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconAction("close", onClose, "إلغاء التحديد")
+        IconAction("close", onClose, stringResource(R.string.selection_cancel))
         Text(
-            text = "$count محدد",
+            text = stringResource(R.string.selection_count, count),
             modifier = Modifier.weight(1f).padding(start = 8.dp),
             fontSize = 22.sp,
             color = Ink
         )
-        TextButton(onClick = onSelectAll) { Text("تحديد الكل", color = Blue, fontSize = 16.sp) }
+        TextButton(onClick = onSelectAll) { Text(stringResource(R.string.selection_all), color = Blue, fontSize = 16.sp) }
     }
 }
 
 /** Bottom bar shown in place of the navigation bar while alarms are selected. */
 @Composable
 fun DeleteBar(onDelete: () -> Unit) {
+    // Read outside the semantics lambda: a resource read is a composable call.
+    val deleteLabel = stringResource(R.string.delete)
     Column {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Divider))
         Box(
@@ -237,11 +248,16 @@ fun DeleteBar(onDelete: () -> Unit) {
         ) {
             Column(
                 Modifier.clickable(onClick = onDelete).padding(horizontal = 24.dp, vertical = 4.dp)
-                    .semantics { contentDescription = "حذف" },
+                    .semantics { contentDescription = deleteLabel },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Glyph("trash", Color(0xFFD9534F), Modifier.size(26.dp))
-                Text("حذف", fontSize = 13.sp, color = Color(0xFFD9534F), fontWeight = FontWeight.Medium)
+                Text(
+                    deleteLabel,
+                    fontSize = 13.sp,
+                    color = Color(0xFFD9534F),
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }
@@ -272,17 +288,24 @@ private fun AlarmSheet(editing: Alarm?, onDismiss: () -> Unit) {
     }
 
     val ringName = remember(ringtone) {
-        if (ringtone.isEmpty()) "النغمة الافتراضية"
-        else try {
-            RingtoneManager.getRingtone(ctx, Uri.parse(ringtone))?.getTitle(ctx) ?: "نغمة مخصصة"
-        } catch (e: Exception) {
-            "نغمة مخصصة"
+        if (ringtone.isEmpty()) {
+            ctx.getString(R.string.ringtone_default)
+        } else {
+            try {
+                RingtoneManager.getRingtone(ctx, Uri.parse(ringtone))?.getTitle(ctx)
+                    ?: ctx.getString(R.string.ringtone_custom)
+            } catch (e: Exception) {
+                ctx.getString(R.string.ringtone_custom)
+            }
         }
     }
 
     val nextText = remember(hour, minute, days) {
         val next = AlarmMath.nextTrigger(hour, minute, days, ZonedDateTime.now())
-        "التنبيه بعد ${Fmt.hoursMinutes(AlarmMath.wholeMinutesUntil(ZonedDateTime.now(), next))}"
+        ctx.getString(
+            R.string.alarm_next_in,
+            Fmt.hoursMinutes(ctx.resources, AlarmMath.wholeMinutesUntil(ZonedDateTime.now(), next))
+        )
     }
 
     ModalBottomSheet(
@@ -302,7 +325,9 @@ private fun AlarmSheet(editing: Alarm?, onDismiss: () -> Unit) {
                 IconAction("close", onDismiss)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        if (editing == null) "إضافة منبه" else "تعديل المنبه",
+                        stringResource(
+                            if (editing == null) R.string.alarm_add else R.string.alarm_edit
+                        ),
                         fontSize = 22.sp, color = Ink
                     )
                     Text(nextText, fontSize = 14.sp, color = Muted)
@@ -333,7 +358,7 @@ private fun AlarmSheet(editing: Alarm?, onDismiss: () -> Unit) {
             ) {
                 // RTL row: minutes first (right), hours second (left), as in the design.
                 Column(Modifier.width(110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("دق", fontSize = 14.sp, color = Muted)
+                    Text(stringResource(R.string.wheel_minutes_short), fontSize = 14.sp, color = Muted)
                     WheelPicker(
                         items = (0..59).map { Fmt.two(it) },
                         selected = minute,
@@ -343,7 +368,7 @@ private fun AlarmSheet(editing: Alarm?, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.width(24.dp))
                 Column(Modifier.width(110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("س", fontSize = 14.sp, color = Muted)
+                    Text(stringResource(R.string.wheel_hours_short), fontSize = 14.sp, color = Muted)
                     WheelPicker(
                         items = (0..23).map { Fmt.two(it) },
                         selected = hour,
@@ -356,33 +381,33 @@ private fun AlarmSheet(editing: Alarm?, onDismiss: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Card(Modifier.padding(horizontal = 16.dp)) {
                 Column {
-                    SheetRow("نغمة الرنين", ringName) {
+                    SheetRow(stringResource(R.string.alarm_ringtone), ringName) {
                         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                             .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
                             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
                             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "نغمة الرنين")
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, ctx.getString(R.string.alarm_ringtone))
                         if (ringtone.isNotEmpty()) {
                             intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(ringtone))
                         }
                         ringLauncher.launch(intent)
                     }
-                    SheetRow("تكرار", AlarmMath.repeatLabel(days)) { repeatDialog = true }
-                    SwitchRow("الاهتزاز عند رنين المنبه", vibrate) { vibrate = it }
-                    SwitchRow("الحذف بعدما رن المنبه", deleteAfter) { deleteAfter = it }
+                    SheetRow(stringResource(R.string.repeat), Fmt.repeatLabel(ctx.resources, days)) { repeatDialog = true }
+                    SwitchRow(stringResource(R.string.alarm_vibrate), vibrate) { vibrate = it }
+                    SwitchRow(stringResource(R.string.alarm_delete_after), deleteAfter) { deleteAfter = it }
                 }
             }
             Spacer(Modifier.height(12.dp))
             Card(Modifier.padding(horizontal = 16.dp)) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("تسمية", fontSize = 17.sp, color = Ink)
+                    Text(stringResource(R.string.alarm_label), fontSize = 17.sp, color = Ink)
                     Spacer(Modifier.width(12.dp))
                     TextField(
                         value = label,
                         onValueChange = { label = it },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
-                        placeholder = { Text("ادخل الوصف", color = Faint) },
+                        placeholder = { Text(stringResource(R.string.alarm_label_hint), color = Faint) },
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 17.sp, textAlign = TextAlign.Start),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
@@ -395,7 +420,7 @@ private fun AlarmSheet(editing: Alarm?, onDismiss: () -> Unit) {
             }
             if (editing != null) {
                 TextButton(onClick = { deleteDialog = true }) {
-                    Text("حذف المنبه", color = Color(0xFFD9534F), fontSize = 16.sp)
+                    Text(stringResource(R.string.alarm_delete), color = Color(0xFFD9534F), fontSize = 16.sp)
                 }
             }
         }
@@ -411,16 +436,16 @@ private fun AlarmSheet(editing: Alarm?, onDismiss: () -> Unit) {
     if (deleteDialog && editing != null) {
         AlertDialog(
             onDismissRequest = { deleteDialog = false },
-            title = { Text("حذف المنبه؟") },
+            title = { Text(stringResource(R.string.alarm_delete_question)) },
             confirmButton = {
                 TextButton(onClick = {
                     Scheduler.cancel(ctx, editing.id)
                     Store.deleteAlarm(ctx, editing.id)
                     deleteDialog = false
                     onDismiss()
-                }) { Text("حذف", color = Color(0xFFD9534F)) }
+                }) { Text(stringResource(R.string.delete), color = Color(0xFFD9534F)) }
             },
-            dismissButton = { TextButton(onClick = { deleteDialog = false }) { Text("إلغاء") } }
+            dismissButton = { TextButton(onClick = { deleteDialog = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 }
@@ -456,12 +481,17 @@ private fun RepeatDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> U
     var mask by remember { mutableIntStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = { onPick(mask) }) { Text("تم") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
-        title = { Text("تكرار") },
+        confirmButton = { TextButton(onClick = { onPick(mask) }) { Text(stringResource(R.string.done)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(stringResource(R.string.repeat)) },
         text = {
             Column {
-                listOf("مرة" to 0, "يومياً" to AlarmMath.ALL_DAYS, "أيام العمل" to AlarmMath.WEEKDAYS).forEach { (name, v) ->
+                val res = LocalContext.current.resources
+                listOf(
+                    res.getString(R.string.repeat_once) to 0,
+                    res.getString(R.string.repeat_daily) to AlarmMath.ALL_DAYS,
+                    res.getString(R.string.repeat_weekdays) to AlarmMath.WEEKDAYS
+                ).forEach { (name, v) ->
                     Row(
                         Modifier.fillMaxWidth().clickable { mask = v }.padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -470,7 +500,12 @@ private fun RepeatDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> U
                         if (mask == v) Glyph("check", Blue, Modifier.size(18.dp))
                     }
                 }
-                Text("أو اختر أياماً محددة", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(vertical = 6.dp))
+                Text(
+                    stringResource(R.string.repeat_custom_hint),
+                    fontSize = 13.sp,
+                    color = Muted,
+                    modifier = Modifier.padding(vertical = 6.dp)
+                )
                 val days = listOf(
                     java.time.DayOfWeek.SATURDAY, java.time.DayOfWeek.SUNDAY, java.time.DayOfWeek.MONDAY,
                     java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.WEDNESDAY, java.time.DayOfWeek.THURSDAY,
@@ -482,7 +517,7 @@ private fun RepeatDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> U
                         Modifier.fillMaxWidth().clickable { mask = mask xor bit }.padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(AlarmMath.dayNameAr(d), modifier = Modifier.weight(1f), fontSize = 16.sp)
+                        Text(Fmt.dayName(res, d), modifier = Modifier.weight(1f), fontSize = 16.sp)
                         if ((mask and bit) != 0) Glyph("check", Blue, Modifier.size(18.dp))
                     }
                 }

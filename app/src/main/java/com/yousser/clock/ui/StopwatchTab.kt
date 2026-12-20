@@ -25,10 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yousser.clock.R
 import com.yousser.clock.data.Store
 import com.yousser.clock.data.StopwatchMath
 import com.yousser.clock.data.StopwatchState
@@ -75,7 +77,7 @@ fun StopwatchTab(onMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Header("ساعة الإيقاف", onMenu) {}
+        Header(stringResource(R.string.tab_stopwatch), onMenu) {}
         Text(
             text = Fmt.stopwatch(elapsed),
             modifier = Modifier.fillMaxWidth().padding(top = 56.dp, bottom = 36.dp),
@@ -99,7 +101,7 @@ fun StopwatchTab(onMenu: () -> Unit) {
                     Modifier.fillMaxWidth().padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("لفة $number", fontSize = 17.sp, color = Muted)
+                    Text(stringResource(R.string.stopwatch_lap_number, number), fontSize = 17.sp, color = Muted)
                     Spacer(Modifier.weight(1f))
                     Text(Fmt.stopwatch(total - prev), fontSize = 17.sp, color = Ink)
                     Spacer(Modifier.width(24.dp))
@@ -118,15 +120,20 @@ fun StopwatchTab(onMenu: () -> Unit) {
                 RoundButton(onClick = {
                     val exact = StopwatchMath.elapsed(st, SystemClock.elapsedRealtime(), System.currentTimeMillis())
                     save(st.copy(laps = st.laps + exact))
-                }, description = "لفة") { Text("لفة", fontSize = 15.sp, color = Ink) }
+                }, description = stringResource(R.string.stopwatch_lap)) {
+                    Text(stringResource(R.string.stopwatch_lap), fontSize = 15.sp, color = Ink)
+                }
                 PillButton(onClick = {
                     val exact = StopwatchMath.elapsed(st, SystemClock.elapsedRealtime(), System.currentTimeMillis())
                     save(StopwatchState(running = false, accumulatedMs = exact, laps = st.laps))
-                }, description = "إيقاف مؤقت") { Glyph("pause", Blue, Modifier.size(28.dp)) }
+                }, description = stringResource(R.string.stopwatch_pause)) { Glyph("pause", Blue, Modifier.size(28.dp)) }
             } else {
                 if (elapsed > 0L) {
-                    RoundButton(onClick = { save(StopwatchState()) }, description = "إعادة") {
-                        Text("إعادة", fontSize = 15.sp, color = Ink)
+                    RoundButton(
+                        onClick = { save(StopwatchState()) },
+                        description = stringResource(R.string.stopwatch_reset)
+                    ) {
+                        Text(stringResource(R.string.stopwatch_reset), fontSize = 15.sp, color = Ink)
                     }
                 } else {
                     Spacer(Modifier.size(64.dp))
@@ -141,7 +148,7 @@ fun StopwatchTab(onMenu: () -> Unit) {
                             bootWallAtStart = StopwatchMath.bootWall(nowW, nowE)
                         )
                     )
-                }, description = "بدء") { Glyph("play", Blue, Modifier.size(28.dp)) }
+                }, description = stringResource(R.string.stopwatch_start)) { Glyph("play", Blue, Modifier.size(28.dp)) }
                 Spacer(Modifier.size(64.dp))
             }
         }

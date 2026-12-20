@@ -1,5 +1,6 @@
 package com.yousser.clock.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,12 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yousser.clock.R
 import com.yousser.clock.data.Store
+import com.yousser.clock.data.TimerMath
 import com.yousser.clock.data.TimerMode
 import com.yousser.clock.data.TimerState
 import com.yousser.clock.alarm.Scheduler
@@ -48,24 +52,25 @@ fun TimerTab(onMenu: () -> Unit) {
     var hours by remember { mutableIntStateOf(0) }
     var minutes by remember { mutableIntStateOf(5) }
     var seconds by remember { mutableIntStateOf(0) }
-    var nowWall by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // The timer runs on the elapsed clock, which the system clock cannot move (see TimerMath).
+    var nowElapsed by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
     // Tick while running; reload from the store shortly after the end so a ring that cleared the state is picked up.
     val started = rememberStarted()
-    LaunchedEffect(t.mode, t.endAtWall, started) {
+    LaunchedEffect(t.mode, t.endAtElapsed, t.endAtWall, started) {
         // Back from the background: read the state again, since the ring may have cleared it. Not
         // timerSnapshot(): that one would reset a timer whose alarm has not fired yet.
         if (started) t = Store.timer(ctx)
         while (started && t.mode == TimerMode.RUNNING) {
-            nowWall = System.currentTimeMillis()
-            if (nowWall >= t.endAtWall) {
+            nowElapsed = SystemClock.elapsedRealtime()
+            if (TimerMath.remaining(t, nowElapsed) <= 0L) {
                 delay(1000)
                 t = Store.timer(ctx)
             } else {
                 delay(200)
             }
         }
-        nowWall = System.currentTimeMillis()
+        nowElapsed = SystemClock.elapsedRealtime()
     }
 
     val selectedMs = (hours * 3600L + minutes * 60L + seconds) * 1000L
@@ -73,6 +78,20 @@ fun TimerTab(onMenu: () -> Unit) {
     fun save(s: TimerState) {
         Store.saveTimer(ctx, s)
         t = s
+    }
+
+    /** Starts (or resumes) a run of [ms], counted from the elapsed clock, and arms its ring. */
+    fun run(ms: Long) {
+        val nowE = SystemClock.elapsedRealtime()
+        val nowW = System.currentTimeMillis()
+        val state = TimerState(
+            mode = TimerMode.RUNNING,
+            endAtElapsed = nowE + ms,
+            remainingMs = 0L,
+            endAtWall = nowW + ms
+        )
+        save(state)
+        Scheduler.scheduleTimer(ctx, state)
     }
 
     fun pick(ms: Long) {
@@ -83,12 +102,10 @@ fun TimerTab(onMenu: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Header("المؤقت", onMenu) {}
+        Header(stringResource(R.string.tab_timer), onMenu) {}
 
         if (t.mode == TimerMode.RUNNING || t.mode == TimerMode.PAUSED) {
-            val remainingMs = if (t.mode == TimerMode.RUNNING) {
-                (t.endAtWall - nowWall).coerceAtLeast(0L)
-            } else t.remainingMs
+            val remainingMs = TimerMath.remaining(t, nowElapsed)
             val shown = (remainingMs + 999) / 1000
             Column(
                 Modifier.fillMaxWidth().weight(1f),
@@ -102,7 +119,9 @@ fun TimerTab(onMenu: () -> Unit) {
                     color = Ink
                 )
                 Text(
-                    text = if (t.mode == TimerMode.PAUSED) "متوقف مؤقتاً" else "يعمل المؤقت",
+                    text = stringResource(
+                        if (t.mode == TimerMode.PAUSED) R.string.timer_paused else R.string.timer_running
+                    ),
                     fontSize = 16.sp,
                     color = Muted
                 )
@@ -115,19 +134,17 @@ fun TimerTab(onMenu: () -> Unit) {
                 RoundButton(onClick = {
                     Scheduler.cancelTimer(ctx)
                     save(TimerState())
-                }, description = "إلغاء المؤقت") { Glyph("close", Ink, Modifier.size(22.dp)) }
+                }, description = stringResource(R.string.timer_cancel)) { Glyph("close", Ink, Modifier.size(22.dp)) }
                 if (t.mode == TimerMode.RUNNING) {
                     PillButton(onClick = {
-                        val rem = (t.endAtWall - System.currentTimeMillis()).coerceAtLeast(0L)
+                        val left = TimerMath.remaining(t, SystemClock.elapsedRealtime())
                         Scheduler.cancelTimer(ctx)
-                        save(TimerState(TimerMode.PAUSED, 0L, rem))
-                    }, description = "إيقاف مؤقت") { Glyph("pause", Blue, Modifier.size(28.dp)) }
+                        save(TimerState(mode = TimerMode.PAUSED, remainingMs = left))
+                    }, description = stringResource(R.string.stopwatch_pause)) { Glyph("pause", Blue, Modifier.size(28.dp)) }
                 } else {
                     PillButton(onClick = {
-                        val end = System.currentTimeMillis() + t.remainingMs
-                        save(TimerState(TimerMode.RUNNING, end, 0L))
-                        Scheduler.scheduleTimer(ctx, end)
-                    }, description = "متابعة") { Glyph("play", Blue, Modifier.size(28.dp)) }
+                        run(t.remainingMs)
+                    }, description = stringResource(R.string.timer_resume)) { Glyph("play", Blue, Modifier.size(28.dp)) }
                 }
                 Spacer(Modifier.size(64.dp))
             }
@@ -164,9 +181,18 @@ fun TimerTab(onMenu: () -> Unit) {
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 20.dp)) {
-                    Text("ساعات", modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = Muted, fontSize = 14.sp)
-                    Text("دقائق", modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = Muted, fontSize = 14.sp)
-                    Text("ثوانٍ", modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = Muted, fontSize = 14.sp)
+                    Text(
+                        stringResource(R.string.timer_hours),
+                        modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = Muted, fontSize = 14.sp
+                    )
+                    Text(
+                        stringResource(R.string.timer_minutes),
+                        modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = Muted, fontSize = 14.sp
+                    )
+                    Text(
+                        stringResource(R.string.timer_seconds),
+                        modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = Muted, fontSize = 14.sp
+                    )
                 }
             }
 
@@ -215,12 +241,10 @@ fun TimerTab(onMenu: () -> Unit) {
             ) {
                 PillButton(onClick = {
                     if (selectedMs <= 0L) return@PillButton
-                    val end = System.currentTimeMillis() + selectedMs
                     Store.addRecentTimer(ctx, selectedMs)
                     recents = Store.recentTimers(ctx)
-                    save(TimerState(TimerMode.RUNNING, end, 0L))
-                    Scheduler.scheduleTimer(ctx, end)
-                }, description = "بدء المؤقت") { Glyph("play", Blue, Modifier.size(28.dp)) }
+                    run(selectedMs)
+                }, description = stringResource(R.string.timer_start)) { Glyph("play", Blue, Modifier.size(28.dp)) }
             }
         }
     }

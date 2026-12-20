@@ -1,7 +1,10 @@
 package com.yousser.clock.util
 
+import android.content.res.Resources
+import com.yousser.clock.R
 import com.yousser.clock.alarm.AlarmMath
 import java.text.SimpleDateFormat
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
@@ -9,7 +12,10 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
 
-/** Text formatting. Arabic words, Western digits (ar-u-nu-latn). */
+/**
+ * Text formatting. Every word comes from the resources (see res/values/strings.xml); the numbers
+ * are Western digits (ar-u-nu-latn).
+ */
 object Fmt {
     private val digitsLocale: Locale = Locale.forLanguageTag("ar-u-nu-latn")
 
@@ -66,28 +72,66 @@ object Fmt {
         }
     }
 
+    /** The Arabic word for a number of hours: 1 hour, 2 hours, 3 to 10, and 11 and more. */
+    fun hoursWord(res: Resources, h: Long): String = when (h) {
+        1L -> res.getString(R.string.hours_one)
+        2L -> res.getString(R.string.hours_two)
+        in 3L..10L -> res.getString(R.string.hours_few)
+        else -> res.getString(R.string.hours_many)
+    }
+
+    /** The Arabic word for a number of minutes, with the same forms as [hoursWord]. */
+    fun minutesWord(res: Resources, m: Long): String = when (m) {
+        2L -> res.getString(R.string.minutes_two)
+        in 3L..10L -> res.getString(R.string.minutes_few)
+        else -> res.getString(R.string.minutes_one)
+    }
+
     /** "+3 ساعات", "-5 ساعات", or "نفس التوقيت المحلي". */
-    fun offsetText(zone: ZoneId, ref: Instant = Instant.now()): String {
+    fun offsetText(res: Resources, zone: ZoneId, ref: Instant = Instant.now()): String {
         val diff = zone.rules.getOffset(ref).totalSeconds - ZoneId.systemDefault().rules.getOffset(ref).totalSeconds
-        if (diff == 0) return "نفس التوقيت المحلي"
+        if (diff == 0) return res.getString(R.string.same_local_time)
         val sign = if (diff > 0) "+" else "-"
         val absMinutes = abs(diff) / 60
         val h = absMinutes / 60
         val m = absMinutes % 60
         val parts = listOfNotNull(
-            if (h > 0) "$h ${AlarmMath.hoursWord(h.toLong())}" else null,
-            if (m > 0) "$m ${AlarmMath.minutesWord(m.toLong())}" else null
+            if (h > 0) "$h ${hoursWord(res, h.toLong())}" else null,
+            if (m > 0) "$m ${minutesWord(res, m.toLong())}" else null
         )
-        return sign + parts.joinToString(" و ")
+        return sign + parts.joinToString(res.getString(R.string.duration_join))
     }
 
     /** "6 ساعات و 22 دقيقة", "23 ساعة و 59 دقيقة", "5 دقائق". */
-    fun hoursMinutes(totalMinutes: Long): String {
+    fun hoursMinutes(res: Resources, totalMinutes: Long): String {
         val (h, m) = AlarmMath.hoursAndMinutes(totalMinutes)
         val parts = listOfNotNull(
-            if (h > 0) "$h ${AlarmMath.hoursWord(h)}" else null,
-            if (m > 0 || h == 0L) "$m ${AlarmMath.minutesWord(m)}" else null
+            if (h > 0) "$h ${hoursWord(res, h)}" else null,
+            if (m > 0 || h == 0L) "$m ${minutesWord(res, m)}" else null
         )
-        return parts.joinToString(" و ")
+        return parts.joinToString(res.getString(R.string.duration_join))
     }
+
+    /** "مرة", "يومياً", "أيام العمل", or the chosen days: "الاثنين الأربعاء". */
+    fun repeatLabel(res: Resources, daysMask: Int): String = when (daysMask) {
+        0 -> res.getString(R.string.repeat_once)
+        AlarmMath.ALL_DAYS -> res.getString(R.string.repeat_daily)
+        AlarmMath.WEEKDAYS -> res.getString(R.string.repeat_weekdays)
+        else -> listOf(
+            DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY,
+            DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY
+        ).filter { (daysMask and AlarmMath.dayBit(it)) != 0 }.joinToString(" ") { dayName(res, it) }
+    }
+
+    fun dayName(res: Resources, day: DayOfWeek): String = res.getString(
+        when (day) {
+            DayOfWeek.MONDAY -> R.string.day_monday
+            DayOfWeek.TUESDAY -> R.string.day_tuesday
+            DayOfWeek.WEDNESDAY -> R.string.day_wednesday
+            DayOfWeek.THURSDAY -> R.string.day_thursday
+            DayOfWeek.FRIDAY -> R.string.day_friday
+            DayOfWeek.SATURDAY -> R.string.day_saturday
+            DayOfWeek.SUNDAY -> R.string.day_sunday
+        }
+    )
 }

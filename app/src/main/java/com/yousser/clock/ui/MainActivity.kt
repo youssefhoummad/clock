@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +74,7 @@ import androidx.compose.ui.Alignment as Align
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.yousser.clock.R
 import com.yousser.clock.data.Store
 import com.yousser.clock.alarm.AlarmMath
 import com.yousser.clock.alarm.Scheduler
@@ -103,7 +105,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val TABS = listOf("المنبه" to "alarm", "الساعة العالمية" to "world", "ساعة الإيقاف" to "stopwatch", "المؤقت" to "timer")
+private val TABS = listOf(
+    R.string.tab_alarm to "alarm",
+    R.string.tab_world to "world",
+    R.string.tab_stopwatch to "stopwatch",
+    R.string.tab_timer to "timer"
+)
 
 @Composable
 fun App() {
@@ -153,7 +160,7 @@ fun App() {
                         ) {
                             Glyph(glyph, if (selected) Ink else Muted, Modifier.size(26.dp), filled = selected)
                             Text(
-                                text = label,
+                                text = stringResource(label),
                                 fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                 color = if (selected) Ink else Muted,
@@ -184,7 +191,7 @@ fun App() {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("حذف ${selectedAlarms.size} منبه؟") },
+            title = { Text(stringResource(R.string.delete_alarms_question, selectedAlarms.size)) },
             confirmButton = {
                 TextButton(onClick = {
                     selectedAlarms.forEach { id ->
@@ -194,9 +201,11 @@ fun App() {
                     selectedAlarms = emptySet()
                     alarmVersion++
                     confirmDelete = false
-                }) { Text("حذف", color = Color(0xFFD9534F)) }
+                }) { Text(stringResource(R.string.delete), color = Color(0xFFD9534F)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("إلغاء") } }
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
+            }
         )
     }
 }
@@ -204,6 +213,8 @@ fun App() {
 /** Title on the right; action icons on the left. Actions are laid out left to right. */
 @Composable
 fun Header(title: String, onMenu: () -> Unit, actions: @Composable () -> Unit) {
+    // Read outside the semantics lambda: a resource read is a composable call.
+    val menuLabel = stringResource(R.string.menu)
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 20.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -219,7 +230,7 @@ fun Header(title: String, onMenu: () -> Unit, actions: @Composable () -> Unit) {
             androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(48.dp).clickable(onClick = onMenu).semantics { contentDescription = "القائمة" },
+                        Modifier.size(48.dp).clickable(onClick = onMenu).semantics { contentDescription = menuLabel },
                         contentAlignment = Alignment.Center
                     ) {
                         Glyph("dots", Ink, Modifier.size(22.dp))
@@ -277,19 +288,21 @@ fun HelpScreen(onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconAction("back", onBack)
             Spacer(Modifier.width(4.dp))
-            Text("البطارية والتنبيهات", fontSize = 26.sp, color = Ink)
+            Text(stringResource(R.string.help_title), fontSize = 26.sp, color = Ink)
         }
         Text(
-            "لكي يرن المنبه في وقته حتى والتطبيق مغلق، تأكد من هذه الإعدادات.",
+            stringResource(R.string.help_intro),
             fontSize = 15.sp, color = Muted
         )
 
         HelpCard(
-            title = "توفير البطارية",
-            body = "اجعل التطبيق بلا قيود بطارية حتى لا يوقفه الهاتف.",
-            status = if (batteryOk) "التطبيق بلا قيود" else "مقيّد: قد يتأخر المنبه",
+            title = stringResource(R.string.help_battery_title),
+            body = stringResource(R.string.help_battery_body),
+            status = stringResource(
+                if (batteryOk) R.string.help_battery_ok else R.string.help_battery_restricted
+            ),
             ok = batteryOk,
-            button = if (batteryOk) null else "فتح الإعداد",
+            button = if (batteryOk) null else stringResource(R.string.help_open_settings),
             onButton = {
                 open(
                     Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkgUri),
@@ -298,19 +311,21 @@ fun HelpScreen(onBack: () -> Unit) {
             }
         )
         HelpCard(
-            title = "المنبهات الدقيقة",
-            body = "هذا التطبيق يستخدم نظام المنبهات الرسمي، ولا يحتاج إذناً إضافياً.",
-            status = "لا يلزم إجراء",
+            title = stringResource(R.string.help_exact_title),
+            body = stringResource(R.string.help_exact_body),
+            status = stringResource(R.string.help_no_action),
             ok = true,
             button = null,
             onButton = {}
         )
         HelpCard(
-            title = "الإشعارات",
-            body = "تحتاج الإشعارات لعرض شاشة الرنين وزر الإيقاف.",
-            status = if (notifOk) "مفعلة" else "متوقفة",
+            title = stringResource(R.string.help_notifications_title),
+            body = stringResource(R.string.help_notifications_body),
+            status = stringResource(
+                if (notifOk) R.string.help_notifications_on else R.string.help_notifications_off
+            ),
             ok = notifOk,
-            button = if (notifOk) null else "فتح الإشعارات",
+            button = if (notifOk) null else stringResource(R.string.help_open_notifications),
             onButton = {
                 open(
                     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -320,11 +335,15 @@ fun HelpScreen(onBack: () -> Unit) {
             }
         )
         HelpCard(
-            title = "الشاشة الكاملة عند الرنين",
-            body = "على أندرويد 14 وما بعده، اسمح للتطبيق بعرض شاشة الرنين فوق القفل.",
-            status = if (fullScreenOk) "مسموح" else "غير مسموح",
+            title = stringResource(R.string.help_full_screen_title),
+            body = stringResource(R.string.help_full_screen_body),
+            status = stringResource(if (fullScreenOk) R.string.help_allowed else R.string.help_denied),
             ok = fullScreenOk,
-            button = if (fullScreenOk || Build.VERSION.SDK_INT < 34) null else "فتح الإعداد",
+            button = if (fullScreenOk || Build.VERSION.SDK_INT < 34) {
+                null
+            } else {
+                stringResource(R.string.help_open_settings)
+            },
             onButton = {
                 open(
                     Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", pkgUri),

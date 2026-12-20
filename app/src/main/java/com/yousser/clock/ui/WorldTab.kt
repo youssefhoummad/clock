@@ -34,10 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yousser.clock.R
 import com.yousser.clock.data.Store
 import com.yousser.clock.util.Fmt
 import kotlinx.coroutines.delay
@@ -69,8 +71,8 @@ fun WorldTab(onMenu: () -> Unit) {
     val minute = now.time / 60_000L
 
     Column(Modifier.fillMaxSize()) {
-        Header("الساعة العالمية", onMenu) {
-            IconAction("plus", { showAdd = true }, "إضافة مدينة")
+        Header(stringResource(R.string.tab_world), onMenu) {
+            IconAction("plus", { showAdd = true }, stringResource(R.string.world_add_city))
         }
         Column(
             Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
@@ -89,7 +91,7 @@ fun WorldTab(onMenu: () -> Unit) {
                 color = Ink
             )
             Text(
-                text = "الوقت المحلي · ${Fmt.dayMonth(now)}",
+                text = stringResource(R.string.world_local_time, Fmt.dayMonth(now)),
                 fontSize = 15.sp,
                 color = Muted
             )
@@ -126,16 +128,18 @@ fun WorldTab(onMenu: () -> Unit) {
     removeZone?.let { zone ->
         AlertDialog(
             onDismissRequest = { removeZone = null },
-            title = { Text("حذف ${Fmt.cityName(zone)}؟") },
+            title = { Text(stringResource(R.string.world_delete_city, Fmt.cityName(zone))) },
             confirmButton = {
                 TextButton(onClick = {
                     val updated = cities - zone
                     Store.saveCities(ctx, updated)
                     cities = updated
                     removeZone = null
-                }) { Text("حذف", color = Color(0xFFD9534F)) }
+                }) { Text(stringResource(R.string.delete), color = Color(0xFFD9534F)) }
             },
-            dismissButton = { TextButton(onClick = { removeZone = null }) { Text("إلغاء") } }
+            dismissButton = {
+                TextButton(onClick = { removeZone = null }) { Text(stringResource(R.string.cancel)) }
+            }
         )
     }
 }
@@ -143,6 +147,7 @@ fun WorldTab(onMenu: () -> Unit) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CityCard(zone: String, minute: Long, onLongPress: () -> Unit) {
+    val res = LocalContext.current.resources
     val now = Date(minute * 60_000L)
     val tz = remember(zone) { TimeZone.getTimeZone(zone) }
     val zoneId = remember(zone) { try { ZoneId.of(zone) } catch (e: Exception) { ZoneId.systemDefault() } }
@@ -156,7 +161,11 @@ private fun CityCard(zone: String, minute: Long, onLongPress: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(text = Fmt.cityName(zone), fontSize = 20.sp, color = Ink)
                 Text(
-                    text = "${Fmt.dayMonth(now, tz)} | ${Fmt.offsetText(zoneId)}",
+                    text = stringResource(
+                        R.string.city_date_offset,
+                        Fmt.dayMonth(now, tz),
+                        Fmt.offsetText(res, zoneId)
+                    ),
                     fontSize = 14.sp,
                     color = Muted
                 )
@@ -199,7 +208,7 @@ private fun AddCitySheet(existing: List<String>, onPick: (String) -> Unit, onDis
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconAction("close", onDismiss)
                 Spacer(Modifier.weight(1f))
-                Text("إضافة مدينة", fontSize = 20.sp, color = Ink)
+                Text(stringResource(R.string.world_add_city), fontSize = 20.sp, color = Ink)
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.size(48.dp))
             }
@@ -209,7 +218,7 @@ private fun AddCitySheet(existing: List<String>, onPick: (String) -> Unit, onDis
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("ابحث عن مدينة", color = Faint) },
+                    placeholder = { Text(stringResource(R.string.world_search_city), color = Faint) },
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,

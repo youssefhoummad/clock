@@ -1,4 +1,167 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Every text the member sees lives here. Arabic is the default language, so this file is the app
+  as it ships; a translation only needs another values-xx/strings.xml with the same names.
+  Numbers are Western digits in every language.
+-->
 <resources>
     <string name="app_name">الساعة</string>
+
+    <!-- Tabs and common buttons -->
+    <string name="tab_alarm">المنبه</string>
+    <string name="tab_world">الساعة العالمية</string>
+    <string name="tab_stopwatch">ساعة الإيقاف</string>
+    <string name="tab_timer">المؤقت</string>
+    <string name="delete">حذف</string>
+    <string name="cancel">إلغاء</string>
+    <string name="done">تم</string>
+    <string name="back">رجوع</string>
+    <string name="menu">القائمة</string>
+    <string name="stop">إيقاف</string>
+    <string name="skip">تخطي</string>
+
+    <!-- Alarm list -->
+    <string name="alarm_next_in">التنبيه بعد %1$s</string>
+    <string name="alarm_none">لا يوجد منبه مفعل</string>
+    <string name="alarm_add">إضافة منبه</string>
+    <string name="alarm_edit">تعديل المنبه</string>
+    <string name="selection_cancel">إلغاء التحديد</string>
+    <string name="selection_count">%1$d محدد</string>
+    <string name="selection_all">تحديد الكل</string>
+    <string name="delete_alarms_question">حذف %1$d منبه؟</string>
+
+    <!-- Alarm sheet -->
+    <string name="wheel_minutes_short">دق</string>
+    <string name="wheel_hours_short">س</string>
+    <string name="alarm_ringtone">نغمة الرنين</string>
+    <string name="repeat">تكرار</string>
+    <string name="alarm_vibrate">الاهتزاز عند رنين المنبه</string>
+    <string name="alarm_delete_after">الحذف بعدما رن المنبه</string>
+    <string name="alarm_label">تسمية</string>
+    <string name="alarm_label_hint">ادخل الوصف</string>
+    <string name="alarm_delete">حذف المنبه</string>
+    <string name="alarm_delete_question">حذف المنبه؟</string>
+    <string name="ringtone_default">النغمة الافتراضية</string>
+    <string name="ringtone_custom">نغمة مخصصة</string>
+    <string name="ringtone_default_short">الافتراضية</string>
+    <string name="ringtone_custom_short">مخصصة</string>
+
+    <!-- Repeat -->
+    <string name="repeat_once">مرة</string>
+    <string name="repeat_daily">يومياً</string>
+    <string name="repeat_weekdays">أيام العمل</string>
+    <string name="repeat_custom_hint">أو اختر أياماً محددة</string>
+    <string name="day_monday">الاثنين</string>
+    <string name="day_tuesday">الثلاثاء</string>
+    <string name="day_wednesday">الأربعاء</string>
+    <string name="day_thursday">الخميس</string>
+    <string name="day_friday">الجمعة</string>
+    <string name="day_saturday">السبت</string>
+    <string name="day_sunday">الأحد</string>
+
+    <!-- Durations: one word per Arabic form, so a translation can supply its own forms. -->
+    <string name="hours_one">ساعة</string>
+    <string name="hours_two">ساعتان</string>
+    <string name="hours_few">ساعات</string>
+    <string name="hours_many">ساعة</string>
+    <string name="minutes_one">دقيقة</string>
+    <string name="minutes_two">دقيقتان</string>
+    <string name="minutes_few">دقائق</string>
+    <string name="minutes_many">دقيقة</string>
+    <string name="duration_join">" و "</string>
+    <string name="minutes_option">%1$d %2$s</string>
+
+    <!-- World clock -->
+    <string name="world_add_city">إضافة مدينة</string>
+    <string name="world_search_city">ابحث عن مدينة</string>
+    <string name="world_local_time">الوقت المحلي · %1$s</string>
+    <string name="world_delete_city">حذف %1$s؟</string>
+    <string name="city_date_offset">%1$s | %2$s</string>
+    <string name="same_local_time">نفس التوقيت المحلي</string>
+
+    <!-- Stopwatch -->
+    <string name="stopwatch_lap_number">لفة %1$d</string>
+    <string name="stopwatch_lap">لفة</string>
+    <string name="stopwatch_pause">إيقاف مؤقت</string>
+    <string name="stopwatch_reset">إعادة</string>
+    <string name="stopwatch_start">بدء</string>
+
+    <!-- Timer -->
+    <string name="timer_paused">متوقف مؤقتاً</string>
+    <string name="timer_running">يعمل المؤقت</string>
+    <string name="timer_cancel">إلغاء المؤقت</string>
+    <string name="timer_resume">متابعة</string>
+    <string name="timer_start">بدء المؤقت</string>
+    <string name="timer_hours">ساعات</string>
+    <string name="timer_minutes">دقائق</string>
+    <string name="timer_seconds">ثوانٍ</string>
+
+    <!-- Ring screen and ring notifications -->
+    <string name="ring_timer_finished">انتهى المؤقت</string>
+    <string name="ring_alarm_ringing">المنبه يرن</string>
+    <string name="ring_tap_to_stop">اضغط لإيقاف الرنين</string>
+    <string name="ring_snooze_for">غفوة %1$d دقائق</string>
+    <string name="ring_volume_zero">صوت المنبه صفر، لن تسمع الرنين. ارفع مستوى الصوت.</string>
+    <string name="timer_finished_body">انتهى المؤقت أثناء إغلاق التطبيق أو إعادة تشغيل الهاتف</string>
+    <string name="channel_ring_name">المنبه والمؤقت</string>
+    <string name="channel_ring_description">تنبيهات رنين المنبه والمؤقت</string>
+    <string name="channel_fallback_name">رنين بديل</string>
+    <string name="channel_fallback_description">يظهر عندما لا يمكن تشغيل نغمة المنبه</string>
+    <string name="channel_upcoming_name">قبل الرنين</string>
+    <string name="channel_upcoming_description">إشعار قبل رنين المنبه بعشر دقائق</string>
+    <string name="upcoming_title">المنبه يرن الساعة %1$s</string>
+    <string name="upcoming_in">بعد %1$d دقائق</string>
+
+    <!-- Settings -->
+    <string name="settings">الإعدادات</string>
+    <string name="settings_clock_section">إعدادات الساعة</string>
+    <string name="settings_system_time">تعديل وقت النظام</string>
+    <string name="settings_general_section">الإعدادات العامة</string>
+    <string name="settings_alarm_tone">نغمة المنبه</string>
+    <string name="settings_timer_tone">نغمة رنين المؤقت</string>
+    <string name="settings_ring_volume">مستوى صوت نغمة الرنين</string>
+    <string name="settings_silence">صمت تلقائياً</string>
+    <string name="settings_silence_body">حدد وقت الفاصل بعد كتم صوت التنبيهات والمؤقتات</string>
+    <string name="settings_wheel_sound">صوت العجلات</string>
+    <string name="settings_wheel_sound_body">نقرة صوتية واهتزاز خفيف عند تحريك العجلات</string>
+    <string name="settings_battery_alerts">البطارية والتنبيهات</string>
+    <string name="settings_extra">إعدادات التنبيهات الإضافية</string>
+    <string name="settings_vibrate">الاهتزاز عند رنين المنبه</string>
+    <string name="settings_rising_volume">صوت تصاعدي</string>
+    <string name="settings_rising_volume_body">ارتفاع صوت التنبيه تدريجياً</string>
+    <string name="settings_snooze">غفوة</string>
+    <string name="settings_snooze_count">عدد الغفوات</string>
+    <string name="settings_snooze_count_body">عدد مرات الغفوة المسموحة لكل رنين</string>
+    <string name="settings_snooze_count_label">%1$d مرات</string>
+    <string name="settings_volume_keys">أزرار الصوت</string>
+    <string name="settings_volume_keys_body">تخصيص وظيفة زر الطاقة وأزرار مستوى الصوت أثناء الرنين</string>
+    <string name="settings_pre_ring">الإشعار قبل الرنين</string>
+    <string name="settings_pre_ring_body">عرض إشعار قبل رنين المنبهات بعشر دقائق</string>
+    <string name="settings_lock_screen">إظهار التنبيهات على شاشة القفل</string>
+    <string name="settings_lock_screen_body">عرض التنبيهات التي ترن خلال 12 ساعة على شاشة القفل.</string>
+    <string name="volume_key_snooze">غفوة</string>
+    <string name="volume_key_stop">إيقاف</string>
+    <string name="volume_key_mute">كتم الصوت</string>
+    <string name="volume_key_none">بدون</string>
+
+    <!-- Battery and notification help -->
+    <string name="help_title">البطارية والتنبيهات</string>
+    <string name="help_intro">لكي يرن المنبه في وقته حتى والتطبيق مغلق، تأكد من هذه الإعدادات.</string>
+    <string name="help_battery_title">توفير البطارية</string>
+    <string name="help_battery_body">اجعل التطبيق بلا قيود بطارية حتى لا يوقفه الهاتف.</string>
+    <string name="help_battery_ok">التطبيق بلا قيود</string>
+    <string name="help_battery_restricted">مقيّد: قد يتأخر المنبه</string>
+    <string name="help_open_settings">فتح الإعداد</string>
+    <string name="help_exact_title">المنبهات الدقيقة</string>
+    <string name="help_exact_body">هذا التطبيق يستخدم نظام المنبهات الرسمي، ولا يحتاج إذناً إضافياً.</string>
+    <string name="help_no_action">لا يلزم إجراء</string>
+    <string name="help_notifications_title">الإشعارات</string>
+    <string name="help_notifications_body">تحتاج الإشعارات لعرض شاشة الرنين وزر الإيقاف.</string>
+    <string name="help_notifications_on">مفعلة</string>
+    <string name="help_notifications_off">متوقفة</string>
+    <string name="help_open_notifications">فتح الإشعارات</string>
+    <string name="help_full_screen_title">الشاشة الكاملة عند الرنين</string>
+    <string name="help_full_screen_body">على أندرويد 14 وما بعده، اسمح للتطبيق بعرض شاشة الرنين فوق القفل.</string>
+    <string name="help_allowed">مسموح</string>
+    <string name="help_denied">غير مسموح</string>
 </resources>

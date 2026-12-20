@@ -3,7 +3,9 @@ package com.yousser.clock.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import com.yousser.clock.data.Store
+import com.yousser.clock.data.TimerMath
 import com.yousser.clock.data.TimerMode
 import com.yousser.clock.data.TimerState
 
@@ -16,10 +18,18 @@ class BootReceiver : BroadcastReceiver() {
         if (!restarted && action != Intent.ACTION_TIME_CHANGED && action != Intent.ACTION_TIMEZONE_CHANGED) return
 
         Scheduler.rescheduleAll(context)
-        val saved = Store.timer(context)
+        var saved = Store.timer(context)
         if (saved.mode != TimerMode.RUNNING) return
-        if (saved.endAtWall > System.currentTimeMillis()) {
-            Scheduler.scheduleTimer(context, saved.endAtWall)
+        val nowWall = System.currentTimeMillis()
+        val nowElapsed = SystemClock.elapsedRealtime()
+        if (restarted) {
+            // A reboot stopped the elapsed clock, so the deadline is rebuilt from the wall one.
+            saved = TimerMath.afterReboot(saved, nowWall, nowElapsed)
+            Store.saveTimer(context, saved)
+        }
+        if (TimerMath.remaining(saved, nowElapsed) > 0L) {
+            // Re-armed from the elapsed clock, so a clock change does not move it.
+            Scheduler.scheduleTimer(context, saved)
         } else if (restarted) {
             // The timer ended while its alarm was lost (reboot or update): say so once.
             Store.saveTimer(context, TimerState())

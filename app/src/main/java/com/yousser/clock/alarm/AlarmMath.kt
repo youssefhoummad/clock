@@ -49,21 +49,8 @@ object AlarmMath {
         return if (d.isNegative) 0L else d.toMinutes()
     }
 
-    /** Human text such as "6 ساعات و 22 دقيقة" (numbers are returned separately for styling). */
+    /** "6 ساعات و 22 دقيقة" (the words come from Fmt, which reads the resources). */
     fun hoursAndMinutes(totalMinutes: Long): Pair<Long, Long> = Pair(totalMinutes / 60, totalMinutes % 60)
-
-    fun hoursWord(h: Long): String = when (h) {
-        1L -> "ساعة"
-        2L -> "ساعتان"
-        in 3L..10L -> "ساعات"
-        else -> "ساعة"
-    }
-
-    fun minutesWord(m: Long): String = when (m) {
-        2L -> "دقيقتان"
-        in 3L..10L -> "دقائق"
-        else -> "دقيقة"
-    }
 
     /** How long before a ring the pre-ring notification appears. */
     const val PRE_RING_MINUTES = 10L
@@ -92,25 +79,5 @@ object AlarmMath {
         if (steps <= 0) return target.coerceIn(0f, 1f)
         val t = (step.coerceIn(0, steps)).toFloat() / steps
         return (target * (0.1f + 0.9f * t)).coerceIn(0f, 1f)
-    }
-
-    fun repeatLabel(daysMask: Int): String = when (daysMask) {
-        0 -> "مرة"
-        ALL_DAYS -> "يومياً"
-        WEEKDAYS -> "أيام العمل"
-        else -> listOf(
-            DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY,
-            DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY
-        ).filter { (daysMask and dayBit(it)) != 0 }.joinToString(" ") { dayNameAr(it) }
-    }
-
-    fun dayNameAr(day: DayOfWeek): String = when (day) {
-        DayOfWeek.MONDAY -> "الاثنين"
-        DayOfWeek.TUESDAY -> "الثلاثاء"
-        DayOfWeek.WEDNESDAY -> "الأربعاء"
-        DayOfWeek.THURSDAY -> "الخميس"
-        DayOfWeek.FRIDAY -> "الجمعة"
-        DayOfWeek.SATURDAY -> "السبت"
-        DayOfWeek.SUNDAY -> "الأحد"
     }
 }

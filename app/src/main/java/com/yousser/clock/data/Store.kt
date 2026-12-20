@@ -2,6 +2,7 @@ package com.yousser.clock.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import android.os.UserManager
 import org.json.JSONArray
 import org.json.JSONObject
@@ -61,9 +62,14 @@ enum class TimerMode { IDLE, RUNNING, PAUSED }
 
 data class TimerState(
     val mode: TimerMode = TimerMode.IDLE,
-    /** Wall-clock time (ms) when a running timer ends. */
-    val endAtWall: Long = 0L,
-    val remainingMs: Long = 0L
+    /**
+     * SystemClock.elapsedRealtime() when a running timer ends. It counts from the boot, so changing
+     * the system clock neither advances nor delays the timer (see TimerMath).
+     */
+    val endAtElapsed: Long = 0L,
+    val remainingMs: Long = 0L,
+    /** Wall deadline recorded at the start; the only reference that survives a reboot (see TimerMath). */
+    val endAtWall: Long = 0L
 )
 
 object Store {
@@ -226,10 +232,20 @@ object Store {
         val raw = prefs(ctx).getString("timer", null) ?: return TimerState()
         return try {
             val o = JSONObject(raw)
+            val mode = TimerMode.valueOf(o.optString("mode", "IDLE"))
+            val endAtWall = o.optLong("end", 0L)
+            val endAtElapsed = o.optLong("endElapsed", 0L)
+            // A timer saved by an older version has only the wall deadline: turn it into an elapsed one.
+            val older = endAtElapsed == 0L && mode == TimerMode.RUNNING && endAtWall > 0L
             TimerState(
-                mode = TimerMode.valueOf(o.optString("mode", "IDLE")),
-                endAtWall = o.optLong("end", 0L),
-                remainingMs = o.optLong("rem", 0L)
+                mode = mode,
+                endAtElapsed = if (older) {
+                    SystemClock.elapsedRealtime() + (endAtWall - System.currentTimeMillis())
+                } else {
+                    endAtElapsed
+                },
+                remainingMs = o.optLong("rem", 0L),
+                endAtWall = endAtWall
             )
         } catch (e: Exception) {
             TimerState()
@@ -240,6 +256,7 @@ object Store {
         val o = JSONObject()
             .put("mode", t.mode.name)
             .put("end", t.endAtWall)
+            .put("endElapsed", t.endAtElapsed)
             .put("rem", t.remainingMs)
         prefs(ctx).edit().putString("timer", o.toString()).apply()
     }
@@ -247,7 +264,8 @@ object Store {
     /** Returns the timer state, moving a running timer that already passed to IDLE. */
     fun timerSnapshot(ctx: Context): TimerState {
         val t = timer(ctx)
-        if (t.mode == TimerMode.RUNNING && t.endAtWall <= System.currentTimeMillis()) {
+        val left = TimerMath.remaining(t, SystemClock.elapsedRealtime())
+        if (t.mode == TimerMode.RUNNING && left <= 0L) {
             val idle = TimerState()
             saveTimer(ctx, idle)
             return idle
