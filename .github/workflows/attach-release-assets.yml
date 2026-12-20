@@ -1,0 +1,43 @@
+name: Attach release assets
+
+# Manual only: copies the signed APK and the screenshots from a finished CI run
+# into an existing GitHub Release. Never runs on push.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'CI run id that produced the apks and screenshots artifacts'
+        required: true
+      tag:
+        description: 'Release tag to attach to'
+        required: true
+        default: 'v0.1.4'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download artifacts from the CI run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n apks -D release/apks
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n screenshots -D release/screenshots
+          ls -laR release
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" \
+            release/apks/clock-android-${TAG#v}.apk \
+            release/screenshots/shots/*.png \
+            release/screenshots/compare/*.png
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
