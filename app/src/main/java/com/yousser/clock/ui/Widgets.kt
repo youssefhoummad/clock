@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import com.yousser.clock.R
 import androidx.compose.ui.graphics.StrokeCap
@@ -142,7 +143,9 @@ fun AnalogClock(hour: Int, minute: Int, second: Int, modifier: Modifier = Modifi
             )
         }
         val paint = android.graphics.Paint().apply {
-            color = android.graphics.Color.BLACK
+            // The dial is CardBg, which is near-black in dark mode: the numerals take the same
+            // theme colour as the ticks and hands, so they stay readable in both themes.
+            color = Ink.toArgb()
             textSize = r * 0.2f
             textAlign = android.graphics.Paint.Align.CENTER
             isAntiAlias = true
