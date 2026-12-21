@@ -149,7 +149,9 @@ fun StopwatchTab(onMenu: () -> Unit) {
                         )
                     )
                 }, description = stringResource(R.string.stopwatch_start)) { Glyph("play", Blue, Modifier.size(28.dp)) }
-                Spacer(Modifier.size(64.dp))
+                // No trailing spacer: the row holds two fixed slots in every state, so the wide
+                // button keeps the same left edge whether the secondary button says لفة, إعادة or
+                // nothing at all. A third slot here would slide it towards the middle.
             }
         }
     }
