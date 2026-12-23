@@ -84,6 +84,9 @@ jobs:
       - name: Run emulator checks
         run: bash .github/scripts/emulator.sh
 
+      - name: Full-screen alarm over the lock screen
+        run: bash .github/scripts/lock_ring_check.sh
+
       - name: Show emulator log on failure
         if: failure()
         run: tail -n 80 "$RUNNER_TEMP/emulator.log" || true

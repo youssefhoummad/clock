@@ -1,6 +1,8 @@
 package com.yousser.clock.ui
 
 import android.app.Activity
+import android.app.NotificationManager
+import android.os.Build
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
@@ -38,6 +40,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +65,8 @@ import com.yousser.clock.alarm.AlarmMath
 import com.yousser.clock.alarm.Scheduler
 import com.yousser.clock.data.Store
 import com.yousser.clock.util.Fmt
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
 import java.time.ZonedDateTime
 
@@ -107,6 +113,7 @@ fun AlarmTab(onMenu: () -> Unit, selected: Set<Int>, onSelectedChange: (Set<Int>
             } else {
                 Header(stringResource(R.string.tab_alarm), onMenu) {}
             }
+            FullScreenNotice()
             Text(
                 text = subtitle,
                 modifier = Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 28.dp),
@@ -214,6 +221,58 @@ private fun AlarmCard(
                 onChange = { onToggle() },
                 description = "${Fmt.two(alarm.hour)}:${Fmt.two(alarm.minute)}"
             )
+        }
+    }
+}
+
+/**
+ * Android 14 and later can refuse the full-screen alarm: the ring then shows as an ordinary
+ * notification and the screen stays off. The row appears only while that permission is missing,
+ * so the alarm screen never surprises him by not appearing.
+ */
+@Composable
+fun FullScreenNotice() {
+    if (Build.VERSION.SDK_INT < 34) return
+    val ctx = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    var tick by remember { mutableIntStateOf(0) }
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) tick++ }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    val allowed = remember(tick) {
+        ctx.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true
+    }
+    if (allowed) return
+    val pkgUri = Uri.parse("package:" + ctx.packageName)
+    Card(Modifier.padding(start = 16.dp, end = 16.dp)) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.full_screen_notice),
+                modifier = Modifier.weight(1f),
+                fontSize = 15.sp,
+                color = Ink
+            )
+            TextButton(onClick = {
+                try {
+                    ctx.startActivity(
+                        Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", pkgUri)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                } catch (_: Exception) {
+                    try {
+                        ctx.startActivity(
+                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    } catch (_: Exception) {
+                    }
+                }
+            }) { Text(stringResource(R.string.full_screen_notice_action), color = Blue, fontSize = 15.sp) }
         }
     }
 }

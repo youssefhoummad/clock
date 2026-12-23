@@ -250,7 +250,12 @@ class RingService : Service() {
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            // Public while the member allows the ring on the lock screen, so the full-screen alarm
+            // can open over it; private hides the label when that is switched off.
+            .setVisibility(
+                if (Store.lockScreenOn(this)) NotificationCompat.VISIBILITY_PUBLIC
+                else NotificationCompat.VISIBILITY_PRIVATE
+            )
             .setOngoing(true)
             .setContentIntent(fullScreen)
             .setFullScreenIntent(fullScreen, true)

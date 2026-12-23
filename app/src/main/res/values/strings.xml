@@ -112,6 +112,10 @@
     <string name="upcoming_title">المنبه يرن الساعة %1$s</string>
     <string name="upcoming_in">بعد %1$d دقائق</string>
 
+    <!-- Full-screen alarm permission (Android 14 and later) -->
+    <string name="full_screen_notice">الإشعار بملء الشاشة غير مسموح، فلن تظهر شاشة المنبه فوق شاشة القفل.</string>
+    <string name="full_screen_notice_action">فتح الإعداد</string>
+
     <!-- Settings -->
     <string name="settings">الإعدادات</string>
     <string name="settings_clock_section">إعدادات الساعة</string>
