@@ -58,8 +58,8 @@ fun TimerTab(onMenu: () -> Unit) {
     // Tick while running; reload from the store shortly after the end so a ring that cleared the state is picked up.
     val started = rememberStarted()
     LaunchedEffect(t.mode, t.endAtElapsed, t.endAtWall, started) {
-        // Back from the background: read the state again, since the ring may have cleared it. Not
-        // timerSnapshot(): that one would reset a timer whose alarm has not fired yet.
+        // Back from the background: read the state again, since the ring may have cleared it. The
+        // state is not reset here: a timer whose alarm has not fired yet must keep running.
         if (started) t = Store.timer(ctx)
         while (started && t.mode == TimerMode.RUNNING) {
             nowElapsed = SystemClock.elapsedRealtime()

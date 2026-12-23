@@ -13,8 +13,10 @@ import com.yousser.clock.data.TimerState
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
-        val restarted = action == Intent.ACTION_LOCKED_BOOT_COMPLETED ||
-            action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED
+        // A real reboot restarts the elapsed clock; an app update does not, so the timer deadline
+        // must only be rebuilt from the wall clock after a reboot (see TimerMath.afterReboot).
+        val rebooted = action == Intent.ACTION_LOCKED_BOOT_COMPLETED || action == Intent.ACTION_BOOT_COMPLETED
+        val restarted = rebooted || action == Intent.ACTION_MY_PACKAGE_REPLACED
         if (!restarted && action != Intent.ACTION_TIME_CHANGED && action != Intent.ACTION_TIMEZONE_CHANGED) return
 
         Scheduler.rescheduleAll(context)
@@ -22,7 +24,7 @@ class BootReceiver : BroadcastReceiver() {
         if (saved.mode != TimerMode.RUNNING) return
         val nowWall = System.currentTimeMillis()
         val nowElapsed = SystemClock.elapsedRealtime()
-        if (restarted) {
+        if (rebooted) {
             // A reboot stopped the elapsed clock, so the deadline is rebuilt from the wall one.
             saved = TimerMath.afterReboot(saved, nowWall, nowElapsed)
             Store.saveTimer(context, saved)

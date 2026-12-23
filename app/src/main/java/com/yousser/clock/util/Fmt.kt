@@ -99,6 +99,8 @@ object Fmt {
             if (h > 0) "$h ${hoursWord(res, h.toLong())}" else null,
             if (m > 0) "$m ${minutesWord(res, m.toLong())}" else null
         )
+        // A difference under a minute has no hours or minutes to print.
+        if (parts.isEmpty()) return res.getString(R.string.same_local_time)
         return sign + parts.joinToString(res.getString(R.string.duration_join))
     }
 

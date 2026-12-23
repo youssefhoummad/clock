@@ -87,6 +87,7 @@ class RingService : Service() {
             return START_NOT_STICKY
         }
 
+        ringing = true
         // Start the sound only once per ring; a snooze or repeat restarts it.
         startSound(kind, id)
         startVibration(kind, id)
@@ -258,6 +259,7 @@ class RingService : Service() {
     }
 
     override fun onDestroy() {
+        ringing = false
         handler.removeCallbacks(autoStop)
         stopSound()
         vibrator().cancel()
@@ -279,6 +281,9 @@ class RingService : Service() {
         const val EXTRA_ID = "ring_id"
         const val KIND_ALARM = "alarm"
         const val KIND_TIMER = "timer"
+        /** True while a ring is playing. The ring screen closes itself when the ring is over. */
+        @Volatile var ringing: Boolean = false
+            private set
         const val NOTIFICATION_ID = 77
         /** The fallback has its own id: the foreground notification (77) is removed when the service stops. */
         const val FALLBACK_NOTIFICATION_ID = 79

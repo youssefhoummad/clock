@@ -261,18 +261,6 @@ object Store {
         prefs(ctx).edit().putString("timer", o.toString()).apply()
     }
 
-    /** Returns the timer state, moving a running timer that already passed to IDLE. */
-    fun timerSnapshot(ctx: Context): TimerState {
-        val t = timer(ctx)
-        val left = TimerMath.remaining(t, SystemClock.elapsedRealtime())
-        if (t.mode == TimerMode.RUNNING && left <= 0L) {
-            val idle = TimerState()
-            saveTimer(ctx, idle)
-            return idle
-        }
-        return t
-    }
-
     fun recentTimers(ctx: Context): List<Long> {
         val raw = prefs(ctx).getString("recent_timers", null) ?: return emptyList()
         return try {

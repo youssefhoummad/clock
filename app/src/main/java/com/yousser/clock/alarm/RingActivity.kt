@@ -68,7 +68,8 @@ class RingActivity : ComponentActivity() {
                         alarmId = alarmId,
                         snoozeLeft = snoozeLeft(),
                         onSnooze = { snooze() },
-                        onDismiss = { dismiss() }
+                        onDismiss = { dismiss() },
+                        onRingOver = { finish() }
                     )
                 }
             }
@@ -143,17 +144,33 @@ class RingActivity : ComponentActivity() {
 }
 
 @Composable
-private fun RingScreen(kind: String, alarmId: Int, snoozeLeft: Boolean, onSnooze: () -> Unit, onDismiss: () -> Unit) {
+private fun RingScreen(
+    kind: String,
+    alarmId: Int,
+    snoozeLeft: Boolean,
+    onSnooze: () -> Unit,
+    onDismiss: () -> Unit,
+    onRingOver: () -> Unit
+) {
     val ctx = LocalContext.current
     val alarm = remember(alarmId) { Store.alarm(ctx, alarmId) }
     // The clock on the ring screen keeps ticking while the alarm rings.
     var now by remember { mutableStateOf(Date()) }
     // Re-read every second, so the warning goes away as soon as the member raises the volume.
     var muted by remember { mutableStateOf(RingService.alarmStreamMuted(ctx)) }
+    // The ring stops by itself after the silence delay: the screen must not stay up showing a ring
+    // that is no longer sounding.
+    var wasRinging by remember { mutableStateOf(RingService.ringing) }
     LaunchedEffect(Unit) {
         while (true) {
             now = Date()
             muted = RingService.alarmStreamMuted(ctx)
+            if (RingService.ringing) {
+                wasRinging = true
+            } else if (wasRinging) {
+                onRingOver()
+                return@LaunchedEffect
+            }
             delay(1000L - System.currentTimeMillis() % 1000L)
         }
     }
