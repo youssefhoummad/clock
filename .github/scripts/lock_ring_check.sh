@@ -35,8 +35,13 @@ adb shell "run-as $PKG sh -c 'cat > shared_prefs/clock_store.xml'" < "$OUT/ring-
 adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null 2>&1
 sleep 4
 
-# Screen off and locked: the alarm must turn it on and show the ring over the lock screen.
+# A real lock screen: the emulator image has none by default, so the ring would come up on an
+# unlocked device and prove nothing about the keyguard.
+adb shell locksettings set-pin 1234 >/dev/null 2>&1 || echo "could not set a pin"
+adb shell locksettings set-disabled false >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_SLEEP
+sleep 2
+adb shell dumpsys window 2>/dev/null | grep -E "mAwake|mScreenOn|isKeyguardShowing" | head -4
 echo "== screen off, waiting for the alarm"
 for i in $(seq 1 40); do
   sleep 5
@@ -47,17 +52,18 @@ for i in $(seq 1 40); do
 done
 sleep 3
 adb exec-out screencap -p > "$OUT/shots/14-lock-ring.png"
-adb shell dumpsys window 2>/dev/null | grep -E "mDreamingLockscreen|isKeyguardShowing|mShowingLockscreen" | head -3
+adb shell dumpsys window 2>/dev/null | grep -E "mDreamingLockscreen|isKeyguardShowing|mShowingLockscreen|mKeyguardOccluded|mAwake" | head -6
 adb shell dumpsys activity activities 2>/dev/null | grep -E "ResumedActivity|topResumedActivity" | head -3
 echo "== ring shot: $(stat -c%s "$OUT/shots/14-lock-ring.png") bytes"
 
-# Leave the ring the way the member would: the stop button of the ring screen.
-adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
-sleep 1
+# Leave the ring, then take the PIN off so the next shot is an unlocked phone.
 adb shell am force-stop "$PKG" || true
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
-adb shell wm dismiss-keyguard >/dev/null 2>&1
+sleep 1
+adb shell locksettings clear --old 1234 >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
+adb shell dumpsys window 2>/dev/null | grep -E "isKeyguardShowing" | head -2
 
 # Deny the Android 14 full-screen permission and photograph the row that explains it.
 adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT deny 2>&1 | tr -d '\r' || true
@@ -69,4 +75,5 @@ sleep 5
 adb exec-out screencap -p > "$OUT/shots/15-full-screen-notice.png"
 echo "== notice shot: $(stat -c%s "$OUT/shots/15-full-screen-notice.png") bytes"
 adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1 || true
+adb shell locksettings clear --old 1234 >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" || true
