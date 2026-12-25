@@ -49,7 +49,14 @@ PIXEL_PY="$HOME/pixel-venv/bin/python"
 # Smoke test: alarm one minute ahead, and a 5 second timer.
 adb shell am instrument -w -e class com.yousser.clock.SmokeTest,com.yousser.clock.alarm.MediaStopTest "$PKG.test/androidx.test.runner.AndroidJUnitRunner" \
   | tee "$OUT/instrument.txt"
-grep -q "OK (" "$OUT/instrument.txt" || { echo "Smoke test failed"; exit 1; }
+# The verdict is checked in its own workflow step, after the full-screen checks have run: a failing
+# test must not cost the frames that show what the alarm actually did.
+if grep -q "OK (" "$OUT/instrument.txt"; then
+  echo "ok" > "$OUT/instrument-verdict.txt"
+else
+  echo "failed" > "$OUT/instrument-verdict.txt"
+  echo "Instrumented tests failed (see out/instrument.txt)"
+fi
 
 # Fail on any crash or ANR of the app during the run.
 adb logcat -d > "$OUT/logcat.txt"

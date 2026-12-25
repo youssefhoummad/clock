@@ -90,6 +90,11 @@ jobs:
       - name: Full-screen alarm, locked and unlocked
         run: bash .github/scripts/fullscreen_check.sh
 
+      - name: Instrumented test verdict
+        run: |
+          cat out/instrument-verdict.txt || true
+          test "$(cat out/instrument-verdict.txt)" = "ok"
+
       - name: Show emulator log on failure
         if: failure()
         run: tail -n 80 "$RUNNER_TEMP/emulator.log" || true
@@ -106,6 +111,7 @@ jobs:
             out/logcat.txt
             out/*-state.txt
             out/*-before.txt
-            out/bal.txt
+            out/bal*.txt
+            out/instrument-verdict.txt
             app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: warn
