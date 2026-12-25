@@ -85,9 +85,22 @@ sleep 2
 
 echo "############ CASE 2: unlocked, another app in front, no overlay permission"
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny >/dev/null 2>&1 || true
+# The device can still be locked from case 1: unlock it first, or the notice shot is a PIN pad.
+wake
+adb shell locksettings clear --old 1234 >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+sleep 2
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
 adb shell am force-stop "$PKG" || true
 adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null 2>&1
 sleep 5
+# Prove the shot is the app and not a lock screen before taking it.
+if ! adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity" | grep -q "MainActivity"; then
+  echo "== the alarm screen is not in front; unlocking once more"
+  adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null 2>&1
+  sleep 4
+fi
 adb exec-out screencap -p > "$SHOTS/24-overlay-notice.png"
 echo "== notice shot: $(stat -c%s "$SHOTS/24-overlay-notice.png" 2>/dev/null) bytes"
 # The help page that explains the same permission.
