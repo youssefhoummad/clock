@@ -88,6 +88,9 @@ class RingService : Service() {
         }
 
         ringing = true
+        // While the phone is unlocked the system keeps the full-screen intent a banner, so the app
+        // opens the ring screen itself when it is allowed to appear over other apps.
+        RingLauncher.open(this, kind, id)
         // Start the sound only once per ring; a snooze or repeat restarts it.
         startSound(kind, id)
         startVibration(kind, id)

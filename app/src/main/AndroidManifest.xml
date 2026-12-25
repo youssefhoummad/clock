@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Opens the ring screen over whatever the member is using; Xiaomi phones also require it
+         before an alarm may take the screen. No internet, no tracking: only drawing over apps. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:name=".ClockApp"
@@ -40,7 +43,7 @@
             android:screenOrientation="portrait"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
-            android:theme="@style/Theme.Clock" />
+            android:theme="@style/Theme.Clock.Ring" />
 
         <receiver
             android:name=".alarm.AlarmReceiver"

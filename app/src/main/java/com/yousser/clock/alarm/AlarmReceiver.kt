@@ -51,6 +51,8 @@ class AlarmReceiver : BroadcastReceiver() {
                     return
                 }
                 Store.saveTimer(context, TimerState())
+                // The member's own timer: stop what is playing before the ring takes over.
+                MediaStop.onTimerEnd(context)
                 startRing(context, RingService.KIND_TIMER, -1, false)
             }
             Upcoming.ACTION_PRE_RING -> {

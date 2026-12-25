@@ -367,6 +367,13 @@ object Store {
         prefs(ctx).edit().putInt("snooze_minutes", minutes).apply()
     }
 
+    /** Pauses whatever is playing when the timer ends. On by default: a timer is often set to stop it. */
+    fun stopMediaOnTimerEnd(ctx: Context): Boolean = prefs(ctx).getBoolean("timer_stop_media", true)
+
+    fun setStopMediaOnTimerEnd(ctx: Context, on: Boolean) {
+        prefs(ctx).edit().putBoolean("timer_stop_media", on).apply()
+    }
+
     /** Sound and haptic tick while the member turns a wheel. On by default. */
     fun wheelSoundOn(ctx: Context): Boolean = prefs(ctx).getBoolean("wheel_sound", true)
 

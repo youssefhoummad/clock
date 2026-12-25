@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.yousser.clock.R
 import com.yousser.clock.data.Alarm
 import com.yousser.clock.alarm.AlarmMath
+import com.yousser.clock.alarm.RingLauncher
 import com.yousser.clock.alarm.Scheduler
 import com.yousser.clock.data.Store
 import com.yousser.clock.util.Fmt
@@ -114,6 +115,7 @@ fun AlarmTab(onMenu: () -> Unit, selected: Set<Int>, onSelectedChange: (Set<Int>
                 Header(stringResource(R.string.tab_alarm), onMenu) {}
             }
             FullScreenNotice()
+            OverlayNotice()
             Text(
                 text = subtitle,
                 modifier = Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 28.dp),
@@ -273,6 +275,54 @@ fun FullScreenNotice() {
                     }
                 }
             }) { Text(stringResource(R.string.full_screen_notice_action), color = Blue, fontSize = 15.sp) }
+        }
+    }
+}
+
+/**
+ * Shown while the app may not appear over other apps: without it the alarm stays a banner while the
+ * member is using the phone, instead of taking the whole screen.
+ */
+@Composable
+fun OverlayNotice() {
+    val ctx = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    var tick by remember { mutableIntStateOf(0) }
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) tick++ }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    val allowed = remember(tick) { RingLauncher.canOpenOverApps(ctx) }
+    if (allowed) return
+    val pkgUri = Uri.parse("package:" + ctx.packageName)
+    Card(Modifier.padding(start = 16.dp, end = 16.dp)) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.overlay_notice),
+                modifier = Modifier.weight(1f),
+                fontSize = 15.sp,
+                color = Ink
+            )
+            TextButton(onClick = {
+                try {
+                    ctx.startActivity(
+                        Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                } catch (_: Exception) {
+                    try {
+                        ctx.startActivity(
+                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    } catch (_: Exception) {
+                    }
+                }
+            }) { Text(stringResource(R.string.overlay_notice_action), color = Blue, fontSize = 15.sp) }
         }
     }
 }

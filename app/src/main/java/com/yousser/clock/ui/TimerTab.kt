@@ -54,6 +54,8 @@ fun TimerTab(onMenu: () -> Unit) {
     var seconds by remember { mutableIntStateOf(0) }
     // The timer runs on the elapsed clock, which the system clock cannot move (see TimerMath).
     var nowElapsed by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    // Pause whatever is playing when the timer ends (a timer is often set to stop a podcast or a track).
+    var stopMedia by remember { mutableStateOf(Store.stopMediaOnTimerEnd(ctx)) }
 
     // Tick while running; reload from the store shortly after the end so a ring that cleared the state is picked up.
     val started = rememberStarted()
@@ -148,6 +150,10 @@ fun TimerTab(onMenu: () -> Unit) {
                 }
                 Spacer(Modifier.size(64.dp))
             }
+            StopMediaRow(stopMedia) {
+                stopMedia = it
+                Store.setStopMediaOnTimerEnd(ctx, it)
+            }
         } else {
             // Wheels run left to right: hours, minutes, seconds.
             Column(
@@ -194,6 +200,11 @@ fun TimerTab(onMenu: () -> Unit) {
                         modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = Muted, fontSize = 14.sp
                     )
                 }
+            }
+
+            StopMediaRow(stopMedia) {
+                stopMedia = it
+                Store.setStopMediaOnTimerEnd(ctx, it)
             }
 
             // Recent durations, three per row.
@@ -247,5 +258,40 @@ fun TimerTab(onMenu: () -> Unit) {
                 }, description = stringResource(R.string.timer_start)) { Glyph("play", Blue, Modifier.size(28.dp)) }
             }
         }
+    }
+}
+
+/**
+ * The switch that stops the media when the timer ends. It is shown in every timer state, so the
+ * member always sees whether it is on, and it says in words what the switch does.
+ */
+@Composable
+private fun StopMediaRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    val label = stringResource(R.string.timer_stop_media)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp).clickable { onChange(!on) }) {
+            Text(
+                text = label,
+                fontSize = 16.sp,
+                color = Ink,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = stringResource(
+                    if (on) R.string.timer_stop_media_on else R.string.timer_stop_media_off
+                ),
+                fontSize = 13.sp,
+                color = if (on) Blue else Muted,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        ClockSwitch(checked = on, onChange = onChange, description = label)
     }
 }

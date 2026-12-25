@@ -77,6 +77,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.yousser.clock.R
 import com.yousser.clock.data.Store
 import com.yousser.clock.alarm.AlarmMath
+import com.yousser.clock.alarm.RingLauncher
 import com.yousser.clock.alarm.Scheduler
 
 class MainActivity : ComponentActivity() {
@@ -347,6 +348,20 @@ fun HelpScreen(onBack: () -> Unit) {
             onButton = {
                 open(
                     Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", pkgUri),
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
+                )
+            }
+        )
+        val overlayOk = remember(tick) { RingLauncher.canOpenOverApps(ctx) }
+        HelpCard(
+            title = stringResource(R.string.help_overlay_title),
+            body = stringResource(R.string.help_overlay_body),
+            status = stringResource(if (overlayOk) R.string.help_allowed else R.string.help_denied),
+            ok = overlayOk,
+            button = if (overlayOk) null else stringResource(R.string.help_open_overlay),
+            onButton = {
+                open(
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri),
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
                 )
             }

@@ -95,6 +95,9 @@
     <string name="timer_hours">ساعات</string>
     <string name="timer_minutes">دقائق</string>
     <string name="timer_seconds">ثوانٍ</string>
+    <string name="timer_stop_media">إيقاف الوسائط عند انتهاء المؤقت</string>
+    <string name="timer_stop_media_on">مفعّل: يتوقف تشغيل الصوت عند انتهاء المؤقت</string>
+    <string name="timer_stop_media_off">متوقف: يستمر تشغيل الصوت بعد انتهاء المؤقت</string>
 
     <!-- Ring screen and ring notifications -->
     <string name="ring_timer_finished">انتهى المؤقت</string>
@@ -115,6 +118,8 @@
     <!-- Full-screen alarm permission (Android 14 and later) -->
     <string name="full_screen_notice">الإشعار بملء الشاشة غير مسموح، فلن تظهر شاشة المنبه فوق شاشة القفل.</string>
     <string name="full_screen_notice_action">فتح الإعداد</string>
+    <string name="overlay_notice">شاشة المنبه لا تفتح ملء الشاشة وأنت تستخدم الهاتف. اسمح للتطبيق بالظهور فوق التطبيقات الأخرى.</string>
+    <string name="overlay_notice_action">فتح الإعداد</string>
 
     <!-- Settings -->
     <string name="settings">الإعدادات</string>
@@ -166,6 +171,9 @@
     <string name="help_open_notifications">فتح الإشعارات</string>
     <string name="help_full_screen_title">الشاشة الكاملة عند الرنين</string>
     <string name="help_full_screen_body">على أندرويد 14 وما بعده، اسمح للتطبيق بعرض شاشة الرنين فوق القفل.</string>
+    <string name="help_overlay_title">الظهور فوق التطبيقات</string>
+    <string name="help_overlay_body">يفتح شاشة الرنين فوق أي تطبيق تستخدمه. هواتف شاومي تحتاجه أيضاً ليظهر المنبه فوق شاشة القفل.</string>
+    <string name="help_open_overlay">فتح الإعداد</string>
     <string name="help_allowed">مسموح</string>
     <string name="help_denied">غير مسموح</string>
 </resources>

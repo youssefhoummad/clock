@@ -47,7 +47,7 @@ PIXEL_PY="$HOME/pixel-venv/bin/python"
   || { echo "Pixel check failed: bright bottom rows in dark mode, or Pillow missing"; exit 1; }
 
 # Smoke test: alarm one minute ahead, and a 5 second timer.
-adb shell am instrument -w -e class com.yousser.clock.SmokeTest "$PKG.test/androidx.test.runner.AndroidJUnitRunner" \
+adb shell am instrument -w -e class com.yousser.clock.SmokeTest,com.yousser.clock.alarm.MediaStopTest "$PKG.test/androidx.test.runner.AndroidJUnitRunner" \
   | tee "$OUT/instrument.txt"
 grep -q "OK (" "$OUT/instrument.txt" || { echo "Smoke test failed"; exit 1; }
 

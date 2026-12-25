@@ -3,9 +3,11 @@ package com.yousser.clock.alarm
 import android.content.Context
 import android.content.Intent
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -58,6 +60,12 @@ class RingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyLockScreenFlags()
+        // An alarm must not go dark after the screen timeout while it is still ringing.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // A stray back gesture must not hide a ringing alarm: the screen has its own stop button.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {}
+        })
         readIntent(intent)
         enableEdgeToEdge()
         setContent {

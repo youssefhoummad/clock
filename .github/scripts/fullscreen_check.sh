@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# What the alarm does with the screen, in the two states that matter: the phone locked with the
-# screen off, and the phone unlocked with another app in front. Each case records a frame and the
-# window state, so a claim about the full-screen alarm is measured instead of eyeballed.
+# What the alarm does with the screen, measured in the states that matter:
+#   1. locked, screen off            -> the ring screen must take the screen over the keyguard
+#   2. unlocked, another app in front, no "appear over other apps" permission -> a banner only
+#   3. the same, with the permission granted -> the ring screen must take the screen
+# Then the timer tab, including the row that stops the media when the timer ends.
 set -uo pipefail
 ROOT="$PWD"
 OUT="$ROOT/out"
@@ -51,9 +53,10 @@ state() {
   echo "-- resumed:"
   adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity|ResumedActivity" | head -3
   echo "-- ring notification:"
-  adb shell dumpsys notification --noredact 2>/dev/null | grep -E "pkg=$PKG|fullScreenIntent|importance=" | head -8
-  echo "-- permission:"
-  adb shell appops get "$PKG" USE_FULL_SCREEN_INTENT 2>&1 | tr -d '\r'
+  adb shell dumpsys notification --noredact 2>/dev/null | grep -E "pkg=$PKG|importance=" | head -3
+  echo "-- permissions:"
+  echo "USE_FULL_SCREEN_INTENT: $(adb shell appops get "$PKG" USE_FULL_SCREEN_INTENT 2>&1 | tr -d '\r')"
+  echo "SYSTEM_ALERT_WINDOW:    $(adb shell appops get "$PKG" SYSTEM_ALERT_WINDOW 2>&1 | tr -d '\r')"
 }
 
 echo "############ CASE 1: locked, screen off"
@@ -80,7 +83,31 @@ adb shell locksettings clear --old 1234 >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
-echo "############ CASE 2: unlocked, screen on, another app in front"
+echo "############ CASE 2: unlocked, another app in front, no overlay permission"
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" || true
+adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null 2>&1
+sleep 5
+adb exec-out screencap -p > "$SHOTS/24-overlay-notice.png"
+echo "== notice shot: $(stat -c%s "$SHOTS/24-overlay-notice.png" 2>/dev/null) bytes"
+# The help page that explains the same permission.
+python3 - "$ROOT" "$SHOTS" <<'PY'
+import os, sys, time
+root, shots = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(root, ".github", "scripts"))
+import shots as S
+try:
+    S.tap_text(None, desc="القائمة")
+    S.tap_text("الإعدادات")
+    S.tap_text("البطارية والتنبيهات")
+    time.sleep(1)
+    S.screenshot(os.path.join(shots, "25-help.png"))
+    S.tap_text(None, desc="رجوع")
+    S.tap_text(None, desc="رجوع")
+except SystemExit as exc:
+    print("help page step failed:", exc)
+PY
+
 seed_alarm 2 9312 "منبه تجريبي 2"
 adb shell svc power stayon true >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_HOME
@@ -88,15 +115,39 @@ sleep 1
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
 sleep 3
 adb exec-out screencap -p > "$SHOTS/21-unlocked-before-ring.png"
-state > "$OUT/unlocked-before.txt"
+state > "$OUT/unlocked-denied-before.txt"
 wait_ring 150
 sleep 3
-adb exec-out screencap -p > "$SHOTS/22-unlocked-ring.png"
-state > "$OUT/unlocked-state.txt"
-cat "$OUT/unlocked-state.txt"
-echo "== shot: $(stat -c%s "$SHOTS/22-unlocked-ring.png" 2>/dev/null) bytes"
+adb exec-out screencap -p > "$SHOTS/22-unlocked-ring-denied.png"
+state > "$OUT/unlocked-denied-state.txt"
+cat "$OUT/unlocked-denied-state.txt"
+echo "== shot: $(stat -c%s "$SHOTS/22-unlocked-ring-denied.png" 2>/dev/null) bytes"
 adb logcat -d 2>/dev/null | grep -iE "background activity|Abort background|BAL " | tail -20 > "$OUT/bal.txt" || true
-cat "$OUT/bal.txt"
+
+adb shell am force-stop "$PKG" || true
+wake
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+sleep 2
+
+echo "############ CASE 3: unlocked, another app in front, overlay permission granted"
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
+echo "== SYSTEM_ALERT_WINDOW now: $(adb shell appops get "$PKG" SYSTEM_ALERT_WINDOW 2>&1 | tr -d '\r')"
+seed_alarm 2 9313 "منبه تجريبي 3"
+adb shell svc power stayon true >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_HOME
+sleep 1
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
+sleep 3
+adb exec-out screencap -p > "$SHOTS/26-unlocked-granted-before-ring.png"
+state > "$OUT/unlocked-granted-before.txt"
+wait_ring 150
+sleep 3
+adb exec-out screencap -p > "$SHOTS/27-unlocked-ring-granted.png"
+state > "$OUT/unlocked-granted-state.txt"
+cat "$OUT/unlocked-granted-state.txt"
+echo "== shot: $(stat -c%s "$SHOTS/27-unlocked-ring-granted.png" 2>/dev/null) bytes"
+adb logcat -d 2>/dev/null | grep -iE "background activity|Abort background|BAL " | tail -20 > "$OUT/bal-granted.txt" || true
+cat "$OUT/bal-granted.txt"
 
 adb shell svc power stayon false >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" || true
@@ -116,22 +167,22 @@ import shots as S
 S.tap_text("المؤقت")
 time.sleep(2)
 S.screenshot(os.path.join(shots, "23-timer-tab.png"))
-# The stop-media row, when this build has it: capture it off, then on, then a running timer with it on.
 node = None
 try:
     node = S.find(S.dump_nodes(), text="إيقاف الوسائط عند انتهاء المؤقت")
 except Exception as exc:
     print("timer option not found:", exc)
 if node is not None:
-    S.screenshot(os.path.join(shots, "24-timer-option-off.png"))
+    S.screenshot(os.path.join(shots, "28-timer-option-on.png"))
     S.tap_node(node)
     time.sleep(1)
-    S.screenshot(os.path.join(shots, "25-timer-option-on.png"))
-    # Start a short timer so the running state with the option on is captured too.
+    S.screenshot(os.path.join(shots, "29-timer-option-off.png"))
+    S.tap_node(S.find(S.dump_nodes(), text="إيقاف الوسائط عند انتهاء المؤقت"))
+    time.sleep(1)
     try:
         S.tap_text(None, desc="بدء المؤقت")
         time.sleep(2)
-        S.screenshot(os.path.join(shots, "26-timer-running-option-on.png"))
+        S.screenshot(os.path.join(shots, "30-timer-running.png"))
     except SystemExit as exc:
         print("could not start the timer:", exc)
 PY
