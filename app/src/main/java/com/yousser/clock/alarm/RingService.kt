@@ -75,9 +75,14 @@ class RingService : Service() {
         ringKind = kind
         ringId = id
 
+        // While the phone is in use the system keeps a full-screen intent a heads-up banner, so the
+        // app opens the ring screen itself. The banner would then float on top of the alarm screen,
+        // so in that case the ring notification goes on the quiet channel instead.
+        val openedHere = deviceInUse() && RingLauncher.open(this, kind, id)
+
         try {
             ServiceCompat.startForeground(
-                this, NOTIFICATION_ID, buildNotification(kind, id),
+                this, NOTIFICATION_ID, buildNotification(kind, id, quiet = openedHere),
                 if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
             )
         } catch (e: Exception) {
@@ -88,9 +93,6 @@ class RingService : Service() {
         }
 
         ringing = true
-        // While the phone is unlocked the system keeps the full-screen intent a banner, so the app
-        // opens the ring screen itself when it is allowed to appear over other apps.
-        RingLauncher.open(this, kind, id)
         // Start the sound only once per ring; a snooze or repeat restarts it.
         startSound(kind, id)
         startVibration(kind, id)
@@ -224,7 +226,14 @@ class RingService : Service() {
         abandonFocus()
     }
 
-    private fun buildNotification(kind: String, id: Int): Notification {
+    /** True while the member is looking at the phone, with no lock screen in the way. */
+    private fun deviceInUse(): Boolean {
+        val power = getSystemService(PowerManager::class.java)
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        return power?.isInteractive == true && keyguard?.isKeyguardLocked != true
+    }
+
+    private fun buildNotification(kind: String, id: Int, quiet: Boolean = false): Notification {
         val openIntent = Intent(this, RingActivity::class.java)
             .putExtra(EXTRA_KIND, kind)
             .putExtra(EXTRA_ID, id)
@@ -247,7 +256,7 @@ class RingService : Service() {
         val text = getString(
             if (alarmStreamMuted(this)) R.string.ring_volume_zero else R.string.ring_tap_to_stop
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        return NotificationCompat.Builder(this, if (quiet) CHANNEL_QUIET else CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
@@ -261,7 +270,8 @@ class RingService : Service() {
             )
             .setOngoing(true)
             .setContentIntent(fullScreen)
-            .setFullScreenIntent(fullScreen, true)
+            // Only the locked case needs the full-screen intent; the quiet channel ignores it anyway.
+            .setFullScreenIntent(fullScreen, !quiet)
             .addAction(0, getString(R.string.stop), stop)
             .build()
     }
@@ -276,6 +286,8 @@ class RingService : Service() {
 
     companion object {
         const val CHANNEL_ID = "ring"
+        /** Used while the app opens the ring screen itself, so no banner covers the alarm screen. */
+        const val CHANNEL_QUIET = "ring_screen"
         /** Channel for the fallback notification; it carries the system alarm sound. */
         const val CHANNEL_FALLBACK = "ring_fallback"
         /** Stop from the ring screen (snooze or stop): only stops the service. */
@@ -330,6 +342,17 @@ class RingService : Service() {
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = context.getString(R.string.channel_ring_description)
+                    setSound(null, null)
+                    enableVibration(false)
+                }
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_QUIET,
+                    context.getString(R.string.channel_quiet_name),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = context.getString(R.string.channel_quiet_description)
                     setSound(null, null)
                     enableVibration(false)
                 }

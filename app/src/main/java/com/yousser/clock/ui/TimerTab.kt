@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yousser.clock.R
@@ -150,7 +151,7 @@ fun TimerTab(onMenu: () -> Unit) {
                 }
                 Spacer(Modifier.size(64.dp))
             }
-            StopMediaRow(stopMedia) {
+            StopMediaRow(stopMedia, bottomPadding = 8.dp) {
                 stopMedia = it
                 Store.setStopMediaOnTimerEnd(ctx, it)
             }
@@ -266,12 +267,17 @@ fun TimerTab(onMenu: () -> Unit) {
  * member always sees whether it is on, and it says in words what the switch does.
  */
 @Composable
-private fun StopMediaRow(on: Boolean, onChange: (Boolean) -> Unit) {
+private fun StopMediaRow(
+    on: Boolean,
+    bottomPadding: Dp = 0.dp,
+    onChange: (Boolean) -> Unit
+) {
     val label = stringResource(R.string.timer_stop_media)
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 10.dp)
+            .padding(bottom = 10.dp + bottomPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp).clickable { onChange(!on) }) {

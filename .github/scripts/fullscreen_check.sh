@@ -143,6 +143,8 @@ state > "$OUT/unlocked-granted-before.txt"
 wait_ring 150
 sleep 3
 adb exec-out screencap -p > "$SHOTS/27-unlocked-ring-granted.png"
+sleep 8
+adb exec-out screencap -p > "$SHOTS/27b-unlocked-ring-granted-settled.png"
 state > "$OUT/unlocked-granted-state.txt"
 cat "$OUT/unlocked-granted-state.txt"
 echo "== shot: $(stat -c%s "$SHOTS/27-unlocked-ring-granted.png" 2>/dev/null) bytes"

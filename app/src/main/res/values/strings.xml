@@ -108,6 +108,8 @@
     <string name="timer_finished_body">انتهى المؤقت أثناء إغلاق التطبيق أو إعادة تشغيل الهاتف</string>
     <string name="channel_ring_name">المنبه والمؤقت</string>
     <string name="channel_ring_description">تنبيهات رنين المنبه والمؤقت</string>
+    <string name="channel_quiet_name">شاشة المنبه</string>
+    <string name="channel_quiet_description">إشعار المنبه أثناء عرض شاشة الرنين</string>
     <string name="channel_fallback_name">رنين بديل</string>
     <string name="channel_fallback_description">يظهر عندما لا يمكن تشغيل نغمة المنبه</string>
     <string name="channel_upcoming_name">قبل الرنين</string>
