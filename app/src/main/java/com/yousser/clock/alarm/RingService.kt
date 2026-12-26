@@ -81,8 +81,10 @@ class RingService : Service() {
         // permission the app may not open it at all: the notification is then the whole alarm, and
         // it has to say so and carry the way to the setting.
         val inUse = deviceInUse()
-        val blocked = inUse && !RingLauncher.canOpenOverApps(this)
-        val openedHere = inUse && !blocked && RingLauncher.open(this, kind, id)
+        val permitted = RingLauncher.canOpenOverApps(this)
+        val openedHere = inUse && permitted && RingLauncher.open(this, kind, id)
+        // No permission, or a start that failed outright: the notification is the whole alarm.
+        val blocked = inUse && (!permitted || !openedHere)
 
         try {
             ServiceCompat.startForeground(

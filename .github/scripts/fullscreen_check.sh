@@ -215,13 +215,15 @@ wake
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
-echo "############ CASE 4: overlay permission granted, the start refused anyway"
+echo "############ CASE 4: the permission is granted, the start refused anyway"
 # A phone can hold the permission and still refuse the start: Android 14 background activity rules,
-# and MIUI's own battery saving. The emulator cannot reproduce MIUI, so the two knobs Android does
-# expose are measured here, and the app's fallback is photographed in both.
+# and MIUI's own battery saving. The emulator is not MIUI, so each knob Android does expose is tried
+# and reported, and the case where the start fails outright is photographed.
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
 echo "== SYSTEM_ALERT_WINDOW: $(adb shell appops get "$PKG" SYSTEM_ALERT_WINDOW 2>&1 | tr -d '\r')"
+# 4a: the background-activity knob, if this build of Android knows it.
 adb shell appops set "$PKG" START_ACTIVITIES_FROM_BACKGROUND deny 2>&1 | tee "$OUT/bal-appop.txt" || true
+# 4b: restricted standby bucket, the closest this emulator gets to a phone's battery saving.
 adb shell am set-standby-bucket "$PKG" restricted >/dev/null 2>&1 || true
 echo "== standby bucket: $(adb shell am get-standby-bucket "$PKG" 2>&1 | tr -d '\r')"
 seed_alarm 2 9314 "منبه تجريبي 4"
@@ -231,17 +233,41 @@ sleep 1
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
 sleep 3
 adb exec-out screencap -p > "$SHOTS/32-refused-before-ring.png"
-wait_ring 60
-sleep 8
+wait_ring 90
+sleep 6
 adb exec-out screencap -p > "$SHOTS/33-refused-ring.png"
 state > "$OUT/refused-state.txt"
 cat "$OUT/refused-state.txt"
 adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/refused-notification.txt"
-echo "== the fallback notification carries the line: $(grep -c "شاشة المنبه لا تظهر فوق التطبيقات" "$OUT/refused-notification.txt")"
+echo "== 4b carries the line: $(grep -c "شاشة المنبه لا تظهر فوق التطبيقات" "$OUT/refused-notification.txt")"
 adb logcat -d 2>/dev/null | grep -iE "background activity|Abort background|BAL |refus" | tail -20 > "$OUT/bal-refused.txt" || true
 cat "$OUT/bal-refused.txt"
 adb shell am set-standby-bucket "$PKG" active >/dev/null 2>&1 || true
 adb shell appops set "$PKG" START_ACTIVITIES_FROM_BACKGROUND allow >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" || true
+wake
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+sleep 2
+
+# 4c: a start that fails outright (the ring screen cannot be opened at all).
+adb shell pm disable-user --user 0 "$PKG/.alarm.RingActivity" 2>&1 | tee "$OUT/ring-activity-disabled.txt" || true
+seed_alarm 2 9315 "منبه تجريبي 5"
+adb shell svc power stayon true >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_HOME
+sleep 1
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
+sleep 3
+adb exec-out screencap -p > "$SHOTS/34-start-failed-before.png"
+wait_ring 60
+sleep 8
+adb exec-out screencap -p > "$SHOTS/35-start-failed-ring.png"
+state > "$OUT/start-failed-state.txt"
+cat "$OUT/start-failed-state.txt"
+adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/start-failed-notification.txt"
+echo "== 4c carries the line: $(grep -c "شاشة المنبه لا تظهر فوق التطبيقات" "$OUT/start-failed-notification.txt")"
+adb logcat -d 2>/dev/null | grep -iE "ActivityNotFound|background activity|Abort background" | tail -10 > "$OUT/bal-start-failed.txt" || true
+cat "$OUT/bal-start-failed.txt"
+adb shell pm enable "$PKG/.alarm.RingActivity" >/dev/null 2>&1 || true
 adb shell svc power stayon false >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" || true
 wake
