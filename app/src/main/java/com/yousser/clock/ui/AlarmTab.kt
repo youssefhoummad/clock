@@ -314,9 +314,8 @@ fun OverlayNotice() {
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
     val allowed = remember(tick) { RingLauncher.canOpenOverApps(ctx) }
-    // Hidden for this visit only: while the permission is still missing the row comes back, so it
-    // cannot be dismissed for good and then leave the alarm a banner without a word.
-    var hidden by remember(tick) { mutableStateOf(false) }
+    // Hidden for good once the member dismisses it; the card in settings keeps the guidance.
+    var hidden by remember(tick) { mutableStateOf(Store.overlayNoticeHidden(ctx)) }
     if (allowed || hidden) return
     val pkgUri = Uri.parse("package:" + ctx.packageName)
     Card(Modifier.padding(start = 16.dp, end = 16.dp)) {
@@ -346,8 +345,10 @@ fun OverlayNotice() {
                     }
                 }
             }) { Text(stringResource(R.string.overlay_notice_action), color = Blue, fontSize = 15.sp) }
-            IconAction("close", onClick = { hidden = true },
-                description = stringResource(R.string.notice_dismiss))
+            IconAction("close", onClick = {
+                Store.setOverlayNoticeHidden(ctx, true)
+                hidden = true
+            }, description = stringResource(R.string.notice_dismiss))
         }
     }
 }

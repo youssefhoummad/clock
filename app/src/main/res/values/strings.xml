@@ -105,7 +105,8 @@
     <string name="ring_tap_to_stop">اضغط لإيقاف الرنين</string>
     <string name="ring_snooze_for">غفوة %1$d دقائق</string>
     <string name="ring_volume_zero">صوت المنبه صفر، لن تسمع الرنين. ارفع مستوى الصوت.</string>
-    <string name="ring_overlay_needed">شاشة المنبه لا تظهر فوق التطبيقات. اسمح للتطبيق بالظهور فوق التطبيقات الأخرى.</string>
+    <string name="ring_note">المنبه يرن الآن</string>
+    <string name="ring_snooze">غفوة</string>
     <string name="timer_finished_body">انتهى المؤقت أثناء إغلاق التطبيق أو إعادة تشغيل الهاتف</string>
     <string name="channel_ring_name">المنبه والمؤقت</string>
     <string name="channel_ring_description">تنبيهات رنين المنبه والمؤقت</string>

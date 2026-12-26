@@ -152,10 +152,9 @@ adb exec-out screencap -p > "$SHOTS/22-unlocked-ring-denied.png"
 state > "$OUT/unlocked-denied-state.txt"
 cat "$OUT/unlocked-denied-state.txt"
 echo "== shot: $(stat -c%s "$SHOTS/22-unlocked-ring-denied.png" 2>/dev/null) bytes"
-# What the notification says while the alarm cannot take the screen, and where its button goes.
+# The alarm card while he is inside another app: its line, and that its own buttons answer it.
 adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/denied-notification.txt"
 cat "$OUT/denied-notification.txt"
-echo "== the notification carries the line about the permission: $(grep -c "شاشة المنبه لا تظهر فوق التطبيقات" "$OUT/denied-notification.txt")"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1
 sleep 2
 adb exec-out screencap -p > "$SHOTS/22b-denied-shade.png"
@@ -165,18 +164,21 @@ root, shots, out = sys.argv[1], sys.argv[2], sys.argv[3]
 sys.path.insert(0, os.path.join(root, ".github", "scripts"))
 import shots as S
 try:
-    node = S.find(S.dump_nodes(), text="فتح الإعداد")
+    node = S.find(S.dump_nodes(), desc="إيقاف")
     if node is None:
-        raise SystemExit("the notification has no setting button")
+        raise SystemExit("the card has no stop button")
     S.tap_node(node)
-    time.sleep(3)
-    S.screenshot(os.path.join(shots, "22c-denied-action.png"))
-    resumed = S.adb("shell", "dumpsys", "activity", "activities").decode("utf-8", "replace")
-    lines = [l.strip() for l in resumed.splitlines() if "topResumedActivity" in l]
-    open(os.path.join(out, "denied-action-resumed.txt"), "w").write("\n".join(lines))
-    print("after the button:", lines[:1])
+    time.sleep(2)
+    S.screenshot(os.path.join(shots, "22c-card-stop-tapped.png"))
+    services = S.adb("shell", "dumpsys", "activity", "services").decode("utf-8", "replace")
+    notes = S.adb("shell", "dumpsys", "notification").decode("utf-8", "replace")
+    stopped = "RingService" not in services
+    gone = "com.yousser.clock" not in notes
+    open(os.path.join(out, "card-stop.txt"), "w").write(
+        "stop button tapped\nring service stopped: %s\nnotification gone: %s\n" % (stopped, gone))
+    print("stop button:", stopped, gone)
 except SystemExit as exc:
-    print("notification action step failed:", exc)
+    print("card button step failed:", exc)
 PY3
 adb shell cmd statusbar collapse >/dev/null 2>&1
 sleep 1
