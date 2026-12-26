@@ -298,7 +298,8 @@ class RingService : Service() {
                     .putExtra(EXTRA_ID, id),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val card = RemoteViews(packageName, R.layout.notification_ring).apply {
+            // The heads-up only has room for the short card; the shade shows the tall one.
+            fun card(layout: Int) = RemoteViews(packageName, layout).apply {
                 setTextViewText(R.id.ring_name, title)
                 setTextViewText(R.id.ring_time, time)
                 setTextViewText(
@@ -323,7 +324,8 @@ class RingService : Service() {
                 .setOngoing(true)
                 .setContentIntent(open)
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-                .setCustomContentView(card)
+                .setCustomContentView(card(R.layout.notification_ring_compact))
+                .setCustomBigContentView(card(R.layout.notification_ring))
                 .build()
         }
 
