@@ -112,6 +112,9 @@ jobs:
             out/*-state.txt
             out/*-before.txt
             out/bal*.txt
+            out/*-notification.txt
+            out/card-stop.txt
+            out/ring-activity-disabled.txt
             out/instrument-verdict.txt
             app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: warn

@@ -146,9 +146,17 @@ adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
 sleep 3
 adb exec-out screencap -p > "$SHOTS/21-unlocked-before-ring.png"
 state > "$OUT/unlocked-denied-before.txt"
-wait_ring 150
-sleep 3
-adb exec-out screencap -p > "$SHOTS/22-unlocked-ring-denied.png"
+# The card is a heads-up: photograph it the moment the notification is posted, not after it folds away.
+posted=""
+for i in $(seq 1 150); do
+  sleep 1
+  if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG"; then posted=1; break; fi
+done
+echo "== the alarm notification appeared: ${posted:-no} after ${i}s"
+adb exec-out screencap -p > "$SHOTS/22-unlocked-card.png"
+wait_ring 5
+sleep 1
+adb exec-out screencap -p > "$SHOTS/22a-unlocked-ring-denied.png"
 state > "$OUT/unlocked-denied-state.txt"
 cat "$OUT/unlocked-denied-state.txt"
 echo "== shot: $(stat -c%s "$SHOTS/22-unlocked-ring-denied.png" 2>/dev/null) bytes"
