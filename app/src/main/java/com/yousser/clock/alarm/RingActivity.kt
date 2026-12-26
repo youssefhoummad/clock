@@ -84,6 +84,12 @@ class RingActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The ring screen is really on the screen: the ring service stops waiting for it.
+        RingLauncher.noteScreenShown()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         readIntent(intent)

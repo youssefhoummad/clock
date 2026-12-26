@@ -152,6 +152,34 @@ adb exec-out screencap -p > "$SHOTS/22-unlocked-ring-denied.png"
 state > "$OUT/unlocked-denied-state.txt"
 cat "$OUT/unlocked-denied-state.txt"
 echo "== shot: $(stat -c%s "$SHOTS/22-unlocked-ring-denied.png" 2>/dev/null) bytes"
+# What the notification says while the alarm cannot take the screen, and where its button goes.
+adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/denied-notification.txt"
+cat "$OUT/denied-notification.txt"
+echo "== the notification carries the line about the permission: $(grep -c "شاشة المنبه لا تظهر فوق التطبيقات" "$OUT/denied-notification.txt")"
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1
+sleep 2
+adb exec-out screencap -p > "$SHOTS/22b-denied-shade.png"
+python3 - "$ROOT" "$SHOTS" "$OUT" <<'PY3'
+import os, sys, time
+root, shots, out = sys.argv[1], sys.argv[2], sys.argv[3]
+sys.path.insert(0, os.path.join(root, ".github", "scripts"))
+import shots as S
+try:
+    node = S.find(S.dump_nodes(), text="فتح الإعداد")
+    if node is None:
+        raise SystemExit("the notification has no setting button")
+    S.tap_node(node)
+    time.sleep(3)
+    S.screenshot(os.path.join(shots, "22c-denied-action.png"))
+    resumed = S.adb("shell", "dumpsys", "activity", "activities").decode("utf-8", "replace")
+    lines = [l.strip() for l in resumed.splitlines() if "topResumedActivity" in l]
+    open(os.path.join(out, "denied-action-resumed.txt"), "w").write("\n".join(lines))
+    print("after the button:", lines[:1])
+except SystemExit as exc:
+    print("notification action step failed:", exc)
+PY3
+adb shell cmd statusbar collapse >/dev/null 2>&1
+sleep 1
 adb logcat -d 2>/dev/null | grep -iE "background activity|Abort background|BAL " | tail -20 > "$OUT/bal.txt" || true
 
 adb shell am force-stop "$PKG" || true
@@ -181,6 +209,39 @@ echo "== shot: $(stat -c%s "$SHOTS/27-unlocked-ring-granted.png" 2>/dev/null) by
 adb logcat -d 2>/dev/null | grep -iE "background activity|Abort background|BAL " | tail -20 > "$OUT/bal-granted.txt" || true
 cat "$OUT/bal-granted.txt"
 
+adb shell svc power stayon false >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" || true
+wake
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+sleep 2
+
+echo "############ CASE 4: overlay permission granted, the start refused anyway"
+# A phone can hold the permission and still refuse the start: Android 14 background activity rules,
+# and MIUI's own battery saving. The emulator cannot reproduce MIUI, so the two knobs Android does
+# expose are measured here, and the app's fallback is photographed in both.
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
+echo "== SYSTEM_ALERT_WINDOW: $(adb shell appops get "$PKG" SYSTEM_ALERT_WINDOW 2>&1 | tr -d '\r')"
+adb shell appops set "$PKG" START_ACTIVITIES_FROM_BACKGROUND deny 2>&1 | tee "$OUT/bal-appop.txt" || true
+adb shell am set-standby-bucket "$PKG" restricted >/dev/null 2>&1 || true
+echo "== standby bucket: $(adb shell am get-standby-bucket "$PKG" 2>&1 | tr -d '\r')"
+seed_alarm 2 9314 "منبه تجريبي 4"
+adb shell svc power stayon true >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_HOME
+sleep 1
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
+sleep 3
+adb exec-out screencap -p > "$SHOTS/32-refused-before-ring.png"
+wait_ring 60
+sleep 8
+adb exec-out screencap -p > "$SHOTS/33-refused-ring.png"
+state > "$OUT/refused-state.txt"
+cat "$OUT/refused-state.txt"
+adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/refused-notification.txt"
+echo "== the fallback notification carries the line: $(grep -c "شاشة المنبه لا تظهر فوق التطبيقات" "$OUT/refused-notification.txt")"
+adb logcat -d 2>/dev/null | grep -iE "background activity|Abort background|BAL |refus" | tail -20 > "$OUT/bal-refused.txt" || true
+cat "$OUT/bal-refused.txt"
+adb shell am set-standby-bucket "$PKG" active >/dev/null 2>&1 || true
+adb shell appops set "$PKG" START_ACTIVITIES_FROM_BACKGROUND allow >/dev/null 2>&1 || true
 adb shell svc power stayon false >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" || true
 wake

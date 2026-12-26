@@ -77,12 +77,16 @@ class RingService : Service() {
 
         // While the phone is in use the system keeps a full-screen intent a heads-up banner, so the
         // app opens the ring screen itself. The banner would then float on top of the alarm screen,
-        // so in that case the ring notification goes on the quiet channel instead.
-        val openedHere = deviceInUse() && RingLauncher.open(this, kind, id)
+        // so in that case the ring notification goes on the quiet channel instead. Without the
+        // permission the app may not open it at all: the notification is then the whole alarm, and
+        // it has to say so and carry the way to the setting.
+        val inUse = deviceInUse()
+        val blocked = inUse && !RingLauncher.canOpenOverApps(this)
+        val openedHere = inUse && !blocked && RingLauncher.open(this, kind, id)
 
         try {
             ServiceCompat.startForeground(
-                this, NOTIFICATION_ID, buildNotification(kind, id, quiet = openedHere),
+                this, NOTIFICATION_ID, buildNotification(kind, id, quiet = openedHere, blocked = blocked),
                 if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
             )
         } catch (e: Exception) {
@@ -103,9 +107,24 @@ class RingService : Service() {
             return START_NOT_STICKY
         }
 
+        if (openedHere) {
+            // The permission is there, but a phone may refuse the start anyway (background activity
+            // rules, battery saving). Unless the ring screen reports that it is really up, the
+            // notification takes over and says what to allow.
+            handler.removeCallbacks(refusedCheck)
+            handler.postDelayed(refusedCheck, SCREEN_CHECK_MS)
+        }
+
         handler.removeCallbacks(autoStop)
         handler.postDelayed(autoStop, Store.silenceMinutes(this) * 60_000L)
         return START_NOT_STICKY
+    }
+
+    /** The ring screen never came to the front: the notification becomes the alarm. */
+    private val refusedCheck = Runnable {
+        if (RingLauncher.screenShown) return@Runnable
+        getSystemService(NotificationManager::class.java)
+            ?.notify(NOTIFICATION_ID, buildNotification(ringKind, ringId, quiet = false, blocked = true))
     }
 
     private fun ringUri(kind: String, id: Int): Uri {
@@ -233,7 +252,12 @@ class RingService : Service() {
         return power?.isInteractive == true && keyguard?.isKeyguardLocked != true
     }
 
-    private fun buildNotification(kind: String, id: Int, quiet: Boolean = false): Notification {
+    private fun buildNotification(
+        kind: String,
+        id: Int,
+        quiet: Boolean = false,
+        blocked: Boolean = false
+    ): Notification {
         val openIntent = Intent(this, RingActivity::class.java)
             .putExtra(EXTRA_KIND, kind)
             .putExtra(EXTRA_ID, id)
@@ -252,11 +276,17 @@ class RingService : Service() {
         val title = getString(
             if (kind == KIND_TIMER) R.string.ring_timer_finished else R.string.ring_alarm_ringing
         )
-        // A ring nobody can hear must say so, here and on the ring screen.
+        // A ring nobody can hear, or that cannot take the screen, must say so here and on the ring
+        // screen instead of looking like an alarm that does nothing.
+        val muted = alarmStreamMuted(this)
         val text = getString(
-            if (alarmStreamMuted(this)) R.string.ring_volume_zero else R.string.ring_tap_to_stop
+            when {
+                blocked -> R.string.ring_overlay_needed
+                muted -> R.string.ring_volume_zero
+                else -> R.string.ring_tap_to_stop
+            }
         )
-        return NotificationCompat.Builder(this, if (quiet) CHANNEL_QUIET else CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, if (quiet) CHANNEL_QUIET else CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
@@ -273,12 +303,22 @@ class RingService : Service() {
             // Only the locked case needs the full-screen intent; the quiet channel ignores it anyway.
             .setFullScreenIntent(fullScreen, !quiet)
             .addAction(0, getString(R.string.stop), stop)
-            .build()
+        // The silent alarm is still worth saying when the screen is blocked as well.
+        if (blocked && muted) builder.setSubText(getString(R.string.ring_volume_zero))
+        if (blocked) {
+            val overlay = PendingIntent.getActivity(
+                this, 2, RingLauncher.overlaySettingsIntent(this),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, getString(R.string.overlay_notice_action), overlay)
+        }
+        return builder.build()
     }
 
     override fun onDestroy() {
         ringing = false
         handler.removeCallbacks(autoStop)
+        handler.removeCallbacks(refusedCheck)
         stopSound()
         vibrator().cancel()
         super.onDestroy()
@@ -297,6 +337,8 @@ class RingService : Service() {
         const val ACTION_MUTE = "com.yousser.clock.action.MUTE_RING"
         private const val RISE_STEPS = 10
         private const val RISE_STEP_MS = 3_000L
+        /** How long the ring screen is given to come up before the notification takes over. */
+        private const val SCREEN_CHECK_MS = 3_000L
         const val EXTRA_KIND = "kind"
         const val EXTRA_ID = "ring_id"
         const val KIND_ALARM = "alarm"
@@ -399,7 +441,9 @@ class RingService : Service() {
             val pi = PendingIntent.getActivity(
                 context, NOTIFICATION_ID, openIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val n = NotificationCompat.Builder(context, CHANNEL_FALLBACK)
+            // Without the overlay permission the ring screen cannot open over an app either.
+            val blocked = !RingLauncher.canOpenOverApps(context)
+            val b = NotificationCompat.Builder(context, CHANNEL_FALLBACK)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(
                     context.getString(
@@ -408,7 +452,11 @@ class RingService : Service() {
                 )
                 .setContentText(
                     context.getString(
-                        if (alarmStreamMuted(context)) R.string.ring_volume_zero else R.string.ring_tap_to_stop
+                        when {
+                            blocked -> R.string.ring_overlay_needed
+                            alarmStreamMuted(context) -> R.string.ring_volume_zero
+                            else -> R.string.ring_tap_to_stop
+                        }
                     )
                 )
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -418,7 +466,14 @@ class RingService : Service() {
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .setTimeoutAfter(Store.silenceMinutes(context) * 60_000L)
-                .build()
+            if (blocked) {
+                val overlay = PendingIntent.getActivity(
+                    context, 2, RingLauncher.overlaySettingsIntent(context),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                b.addAction(0, context.getString(R.string.overlay_notice_action), overlay)
+            }
+            val n = b.build()
             // Keeps repeating the channel's sound, as an alarm should, until the notification goes.
             n.flags = n.flags or Notification.FLAG_INSISTENT
             context.getSystemService(NotificationManager::class.java).notify(FALLBACK_NOTIFICATION_ID, n)
