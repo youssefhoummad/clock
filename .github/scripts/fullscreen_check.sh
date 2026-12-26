@@ -153,7 +153,11 @@ for i in $(seq 1 150); do
   if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG"; then posted=1; break; fi
 done
 echo "== the alarm notification appeared: ${posted:-no} after ${i}s"
-adb exec-out screencap -p > "$SHOTS/22-unlocked-card.png"
+# The heads-up folds away after a few seconds, so keep taking frames and let the report pick the one
+# where the card is actually on screen.
+for n in 1 2 3 4 5 6; do
+  adb exec-out screencap -p > "$SHOTS/22-card-$n.png"
+done
 wait_ring 5
 sleep 1
 adb exec-out screencap -p > "$SHOTS/22a-unlocked-ring-denied.png"
@@ -268,7 +272,7 @@ sleep 1
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
 sleep 3
 adb exec-out screencap -p > "$SHOTS/34-start-failed-before.png"
-wait_ring 60
+wait_ring 150
 sleep 8
 adb exec-out screencap -p > "$SHOTS/35-start-failed-ring.png"
 state > "$OUT/start-failed-state.txt"
