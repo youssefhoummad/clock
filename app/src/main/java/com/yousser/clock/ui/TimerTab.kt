@@ -2,6 +2,7 @@ package com.yousser.clock.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -219,13 +220,19 @@ fun TimerTab(onMenu: () -> Unit) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             rowItems.forEach { ms ->
                                 val selected = ms == selectedMs
+                                // A suggestion he used before: outlined when it matches the wheels, so
+                                // the round start button stays the only filled blue control.
                                 Box(
                                     Modifier
                                         .weight(1f)
                                         .height(44.dp)
-                                        .background(
-                                            if (selected) Blue else CardBg,
-                                            RoundedCornerShape(22.dp)
+                                        .background(CardBg, RoundedCornerShape(22.dp))
+                                        .then(
+                                            if (selected) {
+                                                Modifier.border(1.5.dp, Blue, RoundedCornerShape(22.dp))
+                                            } else {
+                                                Modifier
+                                            }
                                         )
                                         .clickable { pick(ms) },
                                     contentAlignment = Alignment.Center
@@ -233,7 +240,7 @@ fun TimerTab(onMenu: () -> Unit) {
                                     Text(
                                         text = Fmt.hms(ms / 1000),
                                         fontSize = 17.sp,
-                                        color = if (selected) Color.White else Ink
+                                        color = if (selected) Blue else Ink
                                     )
                                 }
                             }

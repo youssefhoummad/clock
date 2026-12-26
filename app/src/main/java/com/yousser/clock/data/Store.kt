@@ -374,6 +374,22 @@ object Store {
         prefs(ctx).edit().putBoolean("timer_stop_media", on).apply()
     }
 
+    /**
+     * True once the member hid a notice on the alarm screen. The same guidance stays in
+     * «البطارية والتنبيهات» in settings, with its state, so hiding the row never hides the setting.
+     */
+    fun overlayNoticeHidden(ctx: Context): Boolean = prefs(ctx).getBoolean("overlay_notice_hidden", false)
+
+    fun setOverlayNoticeHidden(ctx: Context, hidden: Boolean) {
+        prefs(ctx).edit().putBoolean("overlay_notice_hidden", hidden).apply()
+    }
+
+    fun fullScreenNoticeHidden(ctx: Context): Boolean = prefs(ctx).getBoolean("full_screen_notice_hidden", false)
+
+    fun setFullScreenNoticeHidden(ctx: Context, hidden: Boolean) {
+        prefs(ctx).edit().putBoolean("full_screen_notice_hidden", hidden).apply()
+    }
+
     /** Sound and haptic tick while the member turns a wheel. On by default. */
     fun wheelSoundOn(ctx: Context): Boolean = prefs(ctx).getBoolean("wheel_sound", true)
 

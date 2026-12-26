@@ -246,7 +246,9 @@ fun FullScreenNotice() {
     val allowed = remember(tick) {
         ctx.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true
     }
-    if (allowed) return
+    // Hidden for good once the member dismisses it; the card in settings keeps the guidance.
+    var hidden by remember(tick) { mutableStateOf(Store.fullScreenNoticeHidden(ctx)) }
+    if (allowed || hidden) return
     val pkgUri = Uri.parse("package:" + ctx.packageName)
     Card(Modifier.padding(start = 16.dp, end = 16.dp)) {
         Row(
@@ -275,6 +277,10 @@ fun FullScreenNotice() {
                     }
                 }
             }) { Text(stringResource(R.string.full_screen_notice_action), color = Blue, fontSize = 15.sp) }
+            IconAction("close", onClick = {
+                Store.setFullScreenNoticeHidden(ctx, true)
+                hidden = true
+            }, description = stringResource(R.string.notice_dismiss))
         }
     }
 }
@@ -294,7 +300,9 @@ fun OverlayNotice() {
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
     val allowed = remember(tick) { RingLauncher.canOpenOverApps(ctx) }
-    if (allowed) return
+    // Hidden for good once the member dismisses it; the card in settings keeps the guidance.
+    var hidden by remember(tick) { mutableStateOf(Store.overlayNoticeHidden(ctx)) }
+    if (allowed || hidden) return
     val pkgUri = Uri.parse("package:" + ctx.packageName)
     Card(Modifier.padding(start = 16.dp, end = 16.dp)) {
         Row(
@@ -323,6 +331,10 @@ fun OverlayNotice() {
                     }
                 }
             }) { Text(stringResource(R.string.overlay_notice_action), color = Blue, fontSize = 15.sp) }
+            IconAction("close", onClick = {
+                Store.setOverlayNoticeHidden(ctx, true)
+                hidden = true
+            }, description = stringResource(R.string.notice_dismiss))
         }
     }
 }

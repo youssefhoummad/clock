@@ -122,6 +122,7 @@
     <string name="full_screen_notice_action">فتح الإعداد</string>
     <string name="overlay_notice">شاشة المنبه لا تفتح ملء الشاشة وأنت تستخدم الهاتف. اسمح للتطبيق بالظهور فوق التطبيقات الأخرى.</string>
     <string name="overlay_notice_action">فتح الإعداد</string>
+    <string name="notice_dismiss">إخفاء</string>
 
     <!-- Settings -->
     <string name="settings">الإعدادات</string>

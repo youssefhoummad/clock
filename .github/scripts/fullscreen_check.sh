@@ -103,6 +103,23 @@ if ! adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActi
 fi
 adb exec-out screencap -p > "$SHOTS/24-overlay-notice.png"
 echo "== notice shot: $(stat -c%s "$SHOTS/24-overlay-notice.png" 2>/dev/null) bytes"
+# The member's own dismissal: the x on the row must hide it for good.
+python3 - "$ROOT" "$SHOTS" <<'PY2'
+import os, sys, time
+root, shots = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(root, ".github", "scripts"))
+import shots as S
+try:
+    S.tap_text(None, desc="إخفاء")
+    time.sleep(2)
+    S.screenshot(os.path.join(shots, "24b-notice-dismissed.png"))
+    tree = S.dump_nodes()
+    gone = all("شاشة المنبه لا تفتح ملء الشاشة" not in (n.get("text") or "") for n in tree.iter("node"))
+    print("notice row gone after dismissal:", gone)
+except SystemExit as exc:
+    print("dismiss step failed:", exc)
+PY2
+
 # The help page that explains the same permission.
 python3 - "$ROOT" "$SHOTS" <<'PY'
 import os, sys, time
@@ -171,6 +188,16 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
 echo "############ The timer tab"
+# Three durations he used before, so the suggestions row is on screen; the first one matches the
+# wheels and must read as selected by its outline, not by a filled blue pill.
+cat > "$OUT/timer-prefs.xml" <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="recent_timers">[300000,600000,900000]</string>
+</map>
+XML
+adb shell am force-stop "$PKG" || true
+adb shell "run-as $PKG sh -c 'cat > shared_prefs/clock_store.xml'" < "$OUT/timer-prefs.xml" || echo "timer seed failed"
 adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null 2>&1
 sleep 5
 python3 - "$ROOT" "$SHOTS" <<'PY'
