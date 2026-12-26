@@ -17,7 +17,7 @@ An Android app in Kotlin: alarms, world clock, stopwatch and timer. The interfac
 
 ## التثبيت / Install
 
-1. Download `clock-android-0.1.9.apk` from the latest release.
+1. Download `clock-android-0.1.10.apk` from the latest release.
 2. Allow installs from this source (Settings, then Install unknown apps, then your browser or file manager).
 3. Open the file and tap Install.
 4. Open the app, then go to the menu (three dots) and open the help screen. Follow its advice on battery optimisation, exact alarms and notifications.

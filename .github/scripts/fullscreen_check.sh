@@ -229,4 +229,25 @@ if node is not None:
         print("could not start the timer:", exc)
 PY
 adb shell am force-stop "$PKG" || true
+
+echo "############ Both notices at once"
+# Both permissions denied and no dismissal stored, so the two cards are on the alarm screen together.
+adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT deny >/dev/null 2>&1 || true
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny >/dev/null 2>&1 || true
+cat > "$OUT/empty-prefs.xml" <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="alarms">[{"id":9401,"h":6,"m":30,"on":false,"days":0,"ring":"","vib":true,"del":false,"label":"منبه تجريبي 1"}]</string>
+</map>
+XML
+adb shell "run-as $PKG sh -c 'cat > shared_prefs/clock_store.xml'" < "$OUT/empty-prefs.xml" || echo "seed failed"
+wake
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null 2>&1
+sleep 5
+adb exec-out screencap -p > "$SHOTS/31-two-notices.png"
+echo "== two-notice shot: $(stat -c%s "$SHOTS/31-two-notices.png" 2>/dev/null) bytes"
+adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1 || true
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" || true
 echo "############ done"

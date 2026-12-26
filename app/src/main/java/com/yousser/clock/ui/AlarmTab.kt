@@ -114,8 +114,7 @@ fun AlarmTab(onMenu: () -> Unit, selected: Set<Int>, onSelectedChange: (Set<Int>
             } else {
                 Header(stringResource(R.string.tab_alarm), onMenu) {}
             }
-            FullScreenNotice()
-            OverlayNotice()
+            NoticeCards()
             Text(
                 text = subtitle,
                 modifier = Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 28.dp),
@@ -282,6 +281,21 @@ fun FullScreenNotice() {
                 hidden = true
             }, description = stringResource(R.string.notice_dismiss))
         }
+    }
+}
+
+/**
+ * The notice rows, spaced exactly like the alarm cards in the list below them, so two notices never
+ * read as one block. One notice (or none) adds no gap at all.
+ */
+@Composable
+private fun NoticeCards() {
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        FullScreenNotice()
+        OverlayNotice()
     }
 }
 
