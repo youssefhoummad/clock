@@ -308,14 +308,20 @@ fun OverlayNotice() {
     val ctx = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var tick by remember { mutableIntStateOf(0) }
+    // Dismissing hides the row only until the member comes back to the app: while the permission is
+    // still missing it returns, so the alarm never loses its screen without saying why.
+    var hidden by remember { mutableStateOf(false) }
     DisposableEffect(owner) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) tick++ }
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) {
+                tick++
+                hidden = false
+            }
+        }
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
     val allowed = remember(tick) { RingLauncher.canOpenOverApps(ctx) }
-    // Hidden for good once the member dismisses it; the card in settings keeps the guidance.
-    var hidden by remember(tick) { mutableStateOf(Store.overlayNoticeHidden(ctx)) }
     if (allowed || hidden) return
     val pkgUri = Uri.parse("package:" + ctx.packageName)
     Card(Modifier.padding(start = 16.dp, end = 16.dp)) {
@@ -345,10 +351,7 @@ fun OverlayNotice() {
                     }
                 }
             }) { Text(stringResource(R.string.overlay_notice_action), color = Blue, fontSize = 15.sp) }
-            IconAction("close", onClick = {
-                Store.setOverlayNoticeHidden(ctx, true)
-                hidden = true
-            }, description = stringResource(R.string.notice_dismiss))
+            IconAction("close", onClick = { hidden = true }, description = stringResource(R.string.notice_dismiss))
         }
     }
 }

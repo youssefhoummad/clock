@@ -116,9 +116,32 @@ try:
     tree = S.dump_nodes()
     gone = all("شاشة المنبه لا تفتح ملء الشاشة" not in (n.get("text") or "") for n in tree.iter("node"))
     print("notice row gone after dismissal:", gone)
+    open(os.path.join(out, "notice-dismissed.txt"), "w").write("gone after dismissal: %s\n" % gone)
 except SystemExit as exc:
     print("dismiss step failed:", exc)
 PY2
+
+# Dismissing must not silence it for good: reopened while the permission is still missing, the row
+# has to be there again.
+adb shell am force-stop "$PKG" || true
+adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null 2>&1
+sleep 5
+adb exec-out screencap -p > "$SHOTS/24c-notice-returned.png"
+python3 - "$ROOT" "$OUT" <<'PY2B'
+import os, sys
+root, out = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(root, ".github", "scripts"))
+import shots as S
+try:
+    tree = S.dump_nodes()
+    back = any("شاشة المنبه لا تفتح ملء الشاشة" in (n.get("text") or "") for n in tree.iter("node"))
+    print("notice row back while the permission is still missing:", back)
+    open(os.path.join(out, "notice-returned.txt"), "w").write(
+        "notice row back after reopening the app: %s\n" % back)
+except SystemExit as exc:
+    print("notice return step failed:", exc)
+    open(os.path.join(out, "notice-returned.txt"), "w").write("dump failed: %s\n" % exc)
+PY2B
 
 # The help page that explains the same permission.
 python3 - "$ROOT" "$SHOTS" <<'PY'
@@ -167,9 +190,40 @@ echo "== shot: $(stat -c%s "$SHOTS/22-unlocked-ring-denied.png" 2>/dev/null) byt
 # The alarm card while he is inside another app: its line, and that its own buttons answer it.
 adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/denied-notification.txt"
 cat "$OUT/denied-notification.txt"
+echo "== the card carries the permission line: $(grep -c "الإذن بالظهور فوق التطبيقات" "$OUT/denied-notification.txt")" | tee "$OUT/permission-line.txt"
+echo "== the card carries the setting action: $(grep -c "فتح الإعداد" "$OUT/denied-notification.txt")" | tee -a "$OUT/permission-line.txt"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1
 sleep 2
 adb exec-out screencap -p > "$SHOTS/22b-denied-shade.png"
+# The action must open this app's own «appear over other apps» page, not the general settings list.
+python3 - "$ROOT" "$SHOTS" "$OUT" <<'PY4'
+import os, sys, time
+root, shots, out = sys.argv[1], sys.argv[2], sys.argv[3]
+sys.path.insert(0, os.path.join(root, ".github", "scripts"))
+import shots as S
+try:
+    tree = S.dump_nodes()
+    node = S.find(tree, text="فتح الإعداد") or S.find(tree, desc="فتح الإعداد")
+    if node is None:
+        raise SystemExit("the card has no setting action in the shade")
+    S.tap_node(node)
+    time.sleep(3)
+    S.screenshot(os.path.join(shots, "22d-overlay-setting.png"))
+    focus = S.adb("shell", "dumpsys", "window").decode("utf-8", "replace")
+    lines = [l.strip() for l in focus.splitlines() if "mCurrentFocus" in l]
+    top = S.adb("shell", "dumpsys", "activity", "activities").decode("utf-8", "replace")
+    resumed = [l.strip() for l in top.splitlines() if "topResumedActivity" in l or "ResumedActivity" in l]
+    open(os.path.join(out, "overlay-setting.txt"), "w").write(
+        "setting action tapped\n" + "\n".join(lines[:3]) + "\n" + "\n".join(resumed[:3]) + "\n")
+    print("setting action ->", lines[:1], resumed[:1])
+except SystemExit as exc:
+    print("setting action step failed:", exc)
+    open(os.path.join(out, "overlay-setting.txt"), "w").write("failed: %s\n" % exc)
+PY4
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+sleep 2
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1
+sleep 2
 python3 - "$ROOT" "$SHOTS" "$OUT" <<'PY3'
 import os, sys, time
 root, shots, out = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -220,6 +274,12 @@ adb exec-out screencap -p > "$SHOTS/27b-unlocked-ring-granted-settled.png"
 state > "$OUT/unlocked-granted-state.txt"
 cat "$OUT/unlocked-granted-state.txt"
 echo "== shot: $(stat -c%s "$SHOTS/27-unlocked-ring-granted.png" 2>/dev/null) bytes"
+{
+  echo "-- ring screen resumed over the other app:"
+  adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity|ResumedActivity" | head -3
+  echo "-- the notification's channel while the screen is up:"
+  adb shell dumpsys notification --noredact 2>/dev/null | grep -o "channel=[a-z_]*" | head -3
+} | tee "$OUT/granted-ring.txt"
 adb logcat -d 2>/dev/null | grep -iE "background activity|Abort background|BAL " | tail -20 > "$OUT/bal-granted.txt" || true
 cat "$OUT/bal-granted.txt"
 
@@ -253,7 +313,7 @@ adb exec-out screencap -p > "$SHOTS/33-refused-ring.png"
 state > "$OUT/refused-state.txt"
 cat "$OUT/refused-state.txt"
 adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/refused-notification.txt"
-echo "== 4b carries the line: $(grep -c "شاشة المنبه لا تظهر فوق التطبيقات" "$OUT/refused-notification.txt")"
+echo "== 4b carries the line: $(grep -c "لم تظهر شاشة المنبه" "$OUT/refused-notification.txt")"
 adb logcat -d 2>/dev/null | grep -iE "background activity|Abort background|BAL |refus" | tail -20 > "$OUT/bal-refused.txt" || true
 cat "$OUT/bal-refused.txt"
 adb shell am set-standby-bucket "$PKG" active >/dev/null 2>&1 || true
@@ -278,7 +338,7 @@ adb exec-out screencap -p > "$SHOTS/35-start-failed-ring.png"
 state > "$OUT/start-failed-state.txt"
 cat "$OUT/start-failed-state.txt"
 adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/start-failed-notification.txt"
-echo "== 4c carries the line: $(grep -c "شاشة المنبه لا تظهر فوق التطبيقات" "$OUT/start-failed-notification.txt")"
+echo "== 4c carries the line: $(grep -c "لم تظهر شاشة المنبه" "$OUT/start-failed-notification.txt")"
 adb logcat -d 2>/dev/null | grep -iE "ActivityNotFound|background activity|Abort background" | tail -10 > "$OUT/bal-start-failed.txt" || true
 cat "$OUT/bal-start-failed.txt"
 adb shell pm enable "$PKG/.alarm.RingActivity" >/dev/null 2>&1 || true

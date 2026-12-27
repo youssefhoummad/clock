@@ -2,6 +2,7 @@ package com.yousser.clock.alarm
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 
@@ -32,6 +33,11 @@ object RingLauncher {
     /** True when the app may open the ring screen over whatever is on the screen. */
     fun canOpenOverApps(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)
+
+    /** The system page where this app is allowed to appear over other apps. */
+    fun overlaySettingsIntent(ctx: Context): Intent =
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** Opens the ring screen; false when the app is not allowed to, and the notification stands in. */
     fun open(ctx: Context, kind: String, id: Int): Boolean {

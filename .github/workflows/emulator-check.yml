@@ -114,6 +114,10 @@ jobs:
             out/bal*.txt
             out/*-notification.txt
             out/card-stop.txt
+            out/notice-*.txt
+            out/overlay-setting.txt
+            out/permission-line.txt
+            out/granted-ring.txt
             out/ring-activity-disabled.txt
             out/instrument-verdict.txt
             app/build/outputs/apk/debug/app-debug.apk
