@@ -337,10 +337,7 @@ fun OverlayNotice() {
             )
             TextButton(onClick = {
                 try {
-                    ctx.startActivity(
-                        Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
+                    ctx.startActivity(RingLauncher.overlaySettingsIntent(ctx))
                 } catch (_: Exception) {
                     try {
                         ctx.startActivity(

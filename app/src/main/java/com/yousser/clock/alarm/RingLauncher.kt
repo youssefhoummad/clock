@@ -34,10 +34,20 @@ object RingLauncher {
     fun canOpenOverApps(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)
 
-    /** The system page where this app is allowed to appear over other apps. */
-    fun overlaySettingsIntent(ctx: Context): Intent =
-        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName))
+    /**
+     * The system page where this app is allowed to appear over other apps. Android 14's Settings
+     * shows the whole list for the plain action, so the app's own details page is asked for first;
+     * a phone that does not have it (MIUI has its own page) gets the standard action instead.
+     */
+    fun overlaySettingsIntent(ctx: Context): Intent {
+        val details = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+            .setClassName("com.android.settings", "com.android.settings.Settings\$DrawOverlayDetailsActivity")
+            .putExtra("android.provider.extra.APP_PACKAGE", ctx.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (details.resolveActivity(ctx.packageManager) != null) return details
+        return Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
 
     /** Opens the ring screen; false when the app is not allowed to, and the notification stands in. */
     fun open(ctx: Context, kind: String, id: Int): Boolean {

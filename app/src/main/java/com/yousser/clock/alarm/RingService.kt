@@ -339,9 +339,15 @@ class RingService : Service() {
                 muted -> R.string.ring_volume_zero
                 else -> null
             }
-            // The heads-up only has room for the short card; the shade shows the tall one.
-            fun card(layout: Int) = RemoteViews(packageName, layout).apply {
+            // The heads-up only has room for the short card; the shade shows the tall one. The short
+            // card holds two text lines, so a note takes the place of the alarm's name there; the
+            // shade still shows the name, the time and the note together.
+            fun card(layout: Int, compact: Boolean) = RemoteViews(packageName, layout).apply {
                 setTextViewText(R.id.ring_name, title)
+                setViewVisibility(
+                    R.id.ring_name,
+                    if (compact && noteRes != null) android.view.View.GONE else android.view.View.VISIBLE
+                )
                 setTextViewText(R.id.ring_time, time)
                 if (noteRes != null) {
                     setTextViewText(R.id.ring_note, getString(noteRes))
@@ -367,8 +373,8 @@ class RingService : Service() {
                 .setOngoing(true)
                 .setContentIntent(open)
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-                .setCustomContentView(card(R.layout.notification_ring_compact))
-                .setCustomBigContentView(card(R.layout.notification_ring))
+                .setCustomContentView(card(R.layout.notification_ring_compact, compact = true))
+                .setCustomBigContentView(card(R.layout.notification_ring, compact = false))
             // The silent alarm is still worth saying when the card carries the permission line.
             if (notice != null && muted) builder.setSubText(getString(R.string.ring_volume_zero))
             if (notice != null) builder.addAction(0, getString(R.string.overlay_notice_action), overlaySettings())

@@ -116,7 +116,7 @@ try:
     tree = S.dump_nodes()
     gone = all("شاشة المنبه لا تفتح ملء الشاشة" not in (n.get("text") or "") for n in tree.iter("node"))
     print("notice row gone after dismissal:", gone)
-    open(os.path.join(out, "notice-dismissed.txt"), "w").write("gone after dismissal: %s\n" % gone)
+    open(os.path.join(shots, "notice-dismissed.txt"), "w").write("gone after dismissal: %s\n" % gone)
 except SystemExit as exc:
     print("dismiss step failed:", exc)
 PY2
@@ -188,10 +188,11 @@ state > "$OUT/unlocked-denied-state.txt"
 cat "$OUT/unlocked-denied-state.txt"
 echo "== shot: $(stat -c%s "$SHOTS/22-unlocked-ring-denied.png" 2>/dev/null) bytes"
 # The alarm card while he is inside another app: its line, and that its own buttons answer it.
+# The card is a RemoteViews view: dumpsys carries its layout id and the action count, never the
+# text, so the sentence is read from the UI tree once the shade is open.
 adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/denied-notification.txt"
 cat "$OUT/denied-notification.txt"
-echo "== the card carries the permission line: $(grep -c "الإذن بالظهور فوق التطبيقات" "$OUT/denied-notification.txt")" | tee "$OUT/permission-line.txt"
-echo "== the card carries the setting action: $(grep -c "فتح الإعداد" "$OUT/denied-notification.txt")" | tee -a "$OUT/permission-line.txt"
+echo "== the card has actions: $(grep -o "actions=[0-9]*" "$OUT/denied-notification.txt" | head -1)" > "$OUT/permission-line.txt"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1
 sleep 2
 adb exec-out screencap -p > "$SHOTS/22b-denied-shade.png"
@@ -203,7 +204,12 @@ sys.path.insert(0, os.path.join(root, ".github", "scripts"))
 import shots as S
 try:
     tree = S.dump_nodes()
+    said = any("الإذن بالظهور فوق التطبيقات غير مسموح" in (n.get("text") or "") for n in tree.iter("node"))
     node = S.find(tree, text="فتح الإعداد") or S.find(tree, desc="فتح الإعداد")
+    with open(os.path.join(out, "permission-line.txt"), "a") as f:
+        f.write("the card says the permission is missing: %s\nthe card carries the setting action: %s\n"
+                % (said, node is not None))
+    print("sentence on the card:", said, "action:", node is not None)
     if node is None:
         raise SystemExit("the card has no setting action in the shade")
     S.tap_node(node)
@@ -313,7 +319,25 @@ adb exec-out screencap -p > "$SHOTS/33-refused-ring.png"
 state > "$OUT/refused-state.txt"
 cat "$OUT/refused-state.txt"
 adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/refused-notification.txt"
-echo "== 4b carries the line: $(grep -c "لم تظهر شاشة المنبه" "$OUT/refused-notification.txt")"
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1
+sleep 2
+adb exec-out screencap -p > "$SHOTS/33b-refused-shade.png"
+python3 - "$ROOT" "$OUT" <<'PY5'
+import os, sys
+root, out = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(root, ".github", "scripts"))
+import shots as S
+try:
+    tree = S.dump_nodes()
+    said = any("لم تظهر شاشة المنبه" in (n.get("text") or "") for n in tree.iter("node"))
+    print("4b the card says the screen did not open:", said)
+    open(os.path.join(out, "refused-line.txt"), "w").write("card says the screen did not open: %s\n" % said)
+except SystemExit as exc:
+    print("4b shade step failed:", exc)
+    open(os.path.join(out, "refused-line.txt"), "w").write("dump failed: %s\n" % exc)
+PY5
+adb shell cmd statusbar collapse >/dev/null 2>&1
+sleep 1
 adb logcat -d 2>/dev/null | grep -iE "background activity|Abort background|BAL |refus" | tail -20 > "$OUT/bal-refused.txt" || true
 cat "$OUT/bal-refused.txt"
 adb shell am set-standby-bucket "$PKG" active >/dev/null 2>&1 || true
@@ -324,7 +348,8 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
 # 4c: a start that fails outright (the ring screen cannot be opened at all).
-adb shell pm disable-user --user 0 "$PKG/.alarm.RingActivity" 2>&1 | tee "$OUT/ring-activity-disabled.txt" || true
+adb shell pm disable --user 0 "$PKG/.alarm.RingActivity" 2>&1 | tee "$OUT/ring-activity-disabled.txt" || true
+adb shell dumpsys package "$PKG" 2>/dev/null | grep -A4 "alarm.RingActivity" | grep -iE "enabled=|disabled" | head -3 | tee -a "$OUT/ring-activity-disabled.txt"
 seed_alarm 2 9315 "منبه تجريبي 5"
 adb shell svc power stayon true >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_HOME
@@ -338,7 +363,27 @@ adb exec-out screencap -p > "$SHOTS/35-start-failed-ring.png"
 state > "$OUT/start-failed-state.txt"
 cat "$OUT/start-failed-state.txt"
 adb shell dumpsys notification --noredact 2>/dev/null | grep -A8 "pkg=$PKG" | head -40 > "$OUT/start-failed-notification.txt"
-echo "== 4c carries the line: $(grep -c "لم تظهر شاشة المنبه" "$OUT/start-failed-notification.txt")"
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1
+sleep 2
+adb exec-out screencap -p > "$SHOTS/35b-start-failed-shade.png"
+python3 - "$ROOT" "$OUT" <<'PY6'
+import os, sys
+root, out = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(root, ".github", "scripts"))
+import shots as S
+try:
+    tree = S.dump_nodes()
+    said = any("لم تظهر شاشة المنبه" in (n.get("text") or "") for n in tree.iter("node"))
+    act = S.find(tree, text="فتح الإعداد") or S.find(tree, desc="فتح الإعداد")
+    print("4c the card says the screen did not open:", said, "action:", act is not None)
+    open(os.path.join(out, "start-failed-line.txt"), "w").write(
+        "card says the screen did not open: %s\nsetting action: %s\n" % (said, act is not None))
+except SystemExit as exc:
+    print("4c shade step failed:", exc)
+    open(os.path.join(out, "start-failed-line.txt"), "w").write("dump failed: %s\n" % exc)
+PY6
+adb shell cmd statusbar collapse >/dev/null 2>&1
+sleep 1
 adb logcat -d 2>/dev/null | grep -iE "ActivityNotFound|background activity|Abort background" | tail -10 > "$OUT/bal-start-failed.txt" || true
 cat "$OUT/bal-start-failed.txt"
 adb shell pm enable "$PKG/.alarm.RingActivity" >/dev/null 2>&1 || true

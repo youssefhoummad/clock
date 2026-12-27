@@ -118,6 +118,8 @@ jobs:
             out/overlay-setting.txt
             out/permission-line.txt
             out/granted-ring.txt
+            out/refused-line.txt
+            out/start-failed-line.txt
             out/ring-activity-disabled.txt
             out/instrument-verdict.txt
             app/build/outputs/apk/debug/app-debug.apk
