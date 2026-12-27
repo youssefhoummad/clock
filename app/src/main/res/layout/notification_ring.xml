@@ -44,22 +44,22 @@
 
         <ImageButton
             android:id="@+id/ring_stop"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
             android:background="@drawable/bg_ring_action_primary"
             android:contentDescription="@string/stop"
-            android:padding="16dp"
+            android:padding="8dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_ring_stop" />
 
         <ImageButton
             android:id="@+id/ring_snooze"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
             android:layout_marginStart="28dp"
             android:background="@drawable/bg_ring_action_neutral"
             android:contentDescription="@string/ring_snooze"
-            android:padding="16dp"
+            android:padding="8dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_ring_snooze" />
     </LinearLayout>
