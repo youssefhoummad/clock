@@ -204,7 +204,7 @@ sys.path.insert(0, os.path.join(root, ".github", "scripts"))
 import shots as S
 try:
     tree = S.dump_nodes()
-    said = any("اسمح بالظهور فوق التطبيقات" in (n.get("text") or "") for n in tree.iter("node"))
+    said = any("الإذن بالظهور فوق التطبيقات غير مسموح" in (n.get("text") or "") for n in tree.iter("node"))
     node = S.find(tree, text="فتح الإعداد") or S.find(tree, desc="فتح الإعداد")
     with open(os.path.join(out, "permission-line.txt"), "a") as f:
         f.write("the card says the permission is missing: %s\nthe card carries the setting action: %s\n"

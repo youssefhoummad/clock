@@ -106,7 +106,10 @@
     <string name="ring_snooze_for">غفوة %1$d دقائق</string>
     <string name="ring_volume_zero">صوت المنبه صفر، لن تسمع الرنين. ارفع مستوى الصوت.</string>
     <!-- The card says why the ring screen did not open, and its action opens the setting. -->
-    <string name="ring_overlay_needed">اسمح بالظهور فوق التطبيقات</string>
+    <string name="ring_overlay_needed">الإذن بالظهور فوق التطبيقات غير مسموح</string>
+    <!-- The short card in the heads-up holds one narrow line: the setting's own name and the action
+         beside it say the same thing, and the shade shows the sentence above. -->
+    <string name="ring_overlay_needed_short">الظهور فوق التطبيقات</string>
     <string name="ring_refused">لم تظهر شاشة المنبه</string>
     <string name="ring_note">المنبه يرن الآن</string>
     <string name="ring_snooze">غفوة</string>

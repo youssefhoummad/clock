@@ -23,6 +23,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -332,17 +333,18 @@ class RingService : Service() {
                     .putExtra(EXTRA_ID, id),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            // The one line under the time: why the ring screen did not open, or a silent alarm.
-            val noteRes = when {
-                notice == NOTICE_OVERLAY -> R.string.ring_overlay_needed
-                notice == NOTICE_REFUSED -> R.string.ring_refused
-                muted -> R.string.ring_volume_zero
-                else -> null
-            }
-            // The heads-up only has room for the short card; the shade shows the tall one. The short
-            // card holds two text lines, so a note takes the place of the alarm's name there; the
-            // shade still shows the name, the time and the note together.
+            // The heads-up only has room for the short card and two text lines; the shade shows the
+            // tall one. A note therefore takes the place of the alarm's name in the short card, and
+            // the permission line there is the setting's own short name (the heads-up column is
+            // narrow), while the shade carries the whole sentence.
             fun card(layout: Int, compact: Boolean) = RemoteViews(packageName, layout).apply {
+                val noteRes = when {
+                    notice == NOTICE_OVERLAY ->
+                        if (compact) R.string.ring_overlay_needed_short else R.string.ring_overlay_needed
+                    notice == NOTICE_REFUSED -> R.string.ring_refused
+                    muted -> R.string.ring_volume_zero
+                    else -> null
+                }
                 setTextViewText(R.id.ring_name, title)
                 setViewVisibility(
                     R.id.ring_name,
@@ -351,6 +353,9 @@ class RingService : Service() {
                 setTextViewText(R.id.ring_time, time)
                 if (noteRes != null) {
                     setTextViewText(R.id.ring_note, getString(noteRes))
+                    if (compact) {
+                        setTextViewTextSize(R.id.ring_note, TypedValue.COMPLEX_UNIT_SP, 11f)
+                    }
                 }
                 setViewVisibility(
                     R.id.ring_note,
