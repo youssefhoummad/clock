@@ -204,7 +204,7 @@ sys.path.insert(0, os.path.join(root, ".github", "scripts"))
 import shots as S
 try:
     tree = S.dump_nodes()
-    said = any("الإذن بالظهور فوق التطبيقات غير مسموح" in (n.get("text") or "") for n in tree.iter("node"))
+    said = any("اسمح بالظهور فوق التطبيقات" in (n.get("text") or "") for n in tree.iter("node"))
     node = S.find(tree, text="فتح الإعداد") or S.find(tree, desc="فتح الإعداد")
     with open(os.path.join(out, "permission-line.txt"), "a") as f:
         f.write("the card says the permission is missing: %s\nthe card carries the setting action: %s\n"
@@ -219,8 +219,10 @@ try:
     lines = [l.strip() for l in focus.splitlines() if "mCurrentFocus" in l]
     top = S.adb("shell", "dumpsys", "activity", "activities").decode("utf-8", "replace")
     resumed = [l.strip() for l in top.splitlines() if "topResumedActivity" in l or "ResumedActivity" in l]
+    shade = any("NotificationShade" in l for l in lines)
     open(os.path.join(out, "overlay-setting.txt"), "w").write(
-        "setting action tapped\n" + "\n".join(lines[:3]) + "\n" + "\n".join(resumed[:3]) + "\n")
+        "setting action tapped\nthe shade is still in front: %s\n" % shade
+        + "\n".join(lines[:3]) + "\n" + "\n".join(resumed[:3]) + "\n")
     print("setting action ->", lines[:1], resumed[:1])
 except SystemExit as exc:
     print("setting action step failed:", exc)

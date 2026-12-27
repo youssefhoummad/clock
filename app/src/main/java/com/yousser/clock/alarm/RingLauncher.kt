@@ -35,19 +35,15 @@ object RingLauncher {
         Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)
 
     /**
-     * The system page where this app is allowed to appear over other apps. Android 14's Settings
-     * shows the whole list for the plain action, so the app's own details page is asked for first;
-     * a phone that does not have it (MIUI has its own page) gets the standard action instead.
+     * The system page where this app is allowed to appear over other apps, with the package in the
+     * intent so the phone opens this app and not the general list. It is the documented action: the
+     * Settings detail activity inside Android 14 cannot be started from outside the Settings app
+     * (the tap does nothing), so that route is not used. MIUI, which is what he runs, answers this
+     * action with its own per-app «الظهور فوق التطبيقات الأخرى» switch.
      */
-    fun overlaySettingsIntent(ctx: Context): Intent {
-        val details = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-            .setClassName("com.android.settings", "com.android.settings.Settings\$DrawOverlayDetailsActivity")
-            .putExtra("android.provider.extra.APP_PACKAGE", ctx.packageName)
+    fun overlaySettingsIntent(ctx: Context): Intent =
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (details.resolveActivity(ctx.packageManager) != null) return details
-        return Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
 
     /** Opens the ring screen; false when the app is not allowed to, and the notification stands in. */
     fun open(ctx: Context, kind: String, id: Int): Boolean {
