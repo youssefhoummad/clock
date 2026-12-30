@@ -123,6 +123,7 @@ jobs:
             out/health.txt
             out/locked-wake.txt
             out/fsi-withdrawn.txt
+            out/card-large-font.txt
             out/ring-activity-disabled.txt
             out/instrument-verdict.txt
             app/build/outputs/apk/debug/app-debug.apk

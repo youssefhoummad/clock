@@ -402,6 +402,57 @@ wake
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 2
 
+echo "############ CASE 6: the alarm card at a large font, in Arabic"
+# His phone runs Arabic at a large font. The card must show the name, the time and the note without
+# clipping the text or the two round buttons, in the heads-up and in the shade.
+adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny >/dev/null 2>&1 || true
+adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1 || true
+seed_alarm 2 9317 "منبه تجريبي 7"
+adb shell svc power stayon true >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_HOME
+sleep 1
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
+sleep 3
+for i in $(seq 1 150); do
+  sleep 1
+  if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG"; then break; fi
+done
+for n in 1 2 3; do
+  adb exec-out screencap -p > "$SHOTS/37-card-large-font-$n.png"
+done
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1
+sleep 2
+adb exec-out screencap -p > "$SHOTS/37b-card-large-font-shade.png"
+python3 - "$ROOT" "$OUT" <<'PY8'
+import os, sys
+root, out = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(root, ".github", "scripts"))
+import shots as S
+try:
+    tree = S.dump_nodes()
+    texts = [n.get("text") or "" for n in tree.iter("node")]
+    said = {
+        "name": any("منبه تجريبي 7" in t for t in texts),
+        "note": any("الإذن بالظهور فوق التطبيقات غير مسموح" in t or "الظهور فوق التطبيقات" in t for t in texts),
+        "action": any("فتح الإعداد" in t for t in texts),
+    }
+    print("large font card:", said)
+    open(os.path.join(out, "card-large-font.txt"), "w").write(
+        "at font_scale 1.3 the card shows: %s\n" % said)
+except SystemExit as exc:
+    print("large font step failed:", exc)
+    open(os.path.join(out, "card-large-font.txt"), "w").write("dump failed: %s\n" % exc)
+PY8
+adb shell cmd statusbar collapse >/dev/null 2>&1
+adb shell am force-stop "$PKG" || true
+adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+adb shell svc power stayon false >/dev/null 2>&1 || true
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
+wake
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+sleep 2
+
 echo "############ The timer tab"
 # Three durations he used before, so the suggestions row is on screen; the first one matches the
 # wheels and must read as selected by its outline, not by a filled blue pill.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The alarm card he asked for while he is inside another app: the alarm's name and time, and two
-     round buttons, stop first. Same colours as the ring screen's own buttons. -->
+<!-- The tall alarm card for a shade that gives the custom view more room: the alarm's name, the
+     time and the note, with the two round buttons under them at the system's action-icon size. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -14,16 +14,17 @@
         android:id="@+id/ring_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxLines="1"
         android:ellipsize="end"
+        android:maxLines="1"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="15sp"
+        android:textSize="16sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/ring_time"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:maxLines="1"
         android:textColor="?android:attr/textColorPrimary"
         android:textSize="26sp" />
 
@@ -31,8 +32,10 @@
         android:id="@+id/ring_note"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
         android:textColor="#FFB3261E"
-        android:textSize="13sp"
+        android:textSize="12sp"
         android:visibility="gone" />
 
     <LinearLayout
@@ -44,22 +47,22 @@
 
         <ImageButton
             android:id="@+id/ring_stop"
-            android:layout_width="60dp"
-            android:layout_height="60dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_ring_action_primary"
             android:contentDescription="@string/stop"
-            android:padding="8dp"
+            android:padding="11dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_ring_stop" />
 
         <ImageButton
             android:id="@+id/ring_snooze"
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            android:layout_marginStart="28dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="24dp"
             android:background="@drawable/bg_ring_action_neutral"
             android:contentDescription="@string/ring_snooze"
-            android:padding="8dp"
+            android:padding="11dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_ring_snooze" />
     </LinearLayout>

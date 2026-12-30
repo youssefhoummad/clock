@@ -25,7 +25,6 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -407,16 +406,9 @@ class RingService : Service() {
                     else -> null
                 }
                 setTextViewText(R.id.ring_name, title)
-                setViewVisibility(
-                    R.id.ring_name,
-                    if (compact && noteRes != null) android.view.View.GONE else android.view.View.VISIBLE
-                )
                 setTextViewText(R.id.ring_time, time)
                 if (noteRes != null) {
                     setTextViewText(R.id.ring_note, getString(noteRes))
-                    if (compact) {
-                        setTextViewTextSize(R.id.ring_note, TypedValue.COMPLEX_UNIT_SP, 11f)
-                    }
                 }
                 setViewVisibility(
                     R.id.ring_note,
