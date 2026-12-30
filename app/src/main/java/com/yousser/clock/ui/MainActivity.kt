@@ -78,6 +78,7 @@ import com.yousser.clock.R
 import com.yousser.clock.data.Store
 import com.yousser.clock.alarm.AlarmMath
 import com.yousser.clock.alarm.RingLauncher
+import com.yousser.clock.alarm.Health
 import com.yousser.clock.alarm.Scheduler
 
 class MainActivity : ComponentActivity() {
@@ -352,6 +353,20 @@ fun HelpScreen(onBack: () -> Unit) {
                 )
             }
         )
+        // MIUI keeps its own autostart switch and lets no app read it, so the row says so and
+        // opens the page. Phones without such a switch get no row at all.
+        val autostartIntent = remember(tick) { Health.miuiAutostartIntent(ctx) }
+        if (autostartIntent != null) {
+            HelpCard(
+                title = stringResource(R.string.help_autostart_title),
+                body = stringResource(R.string.help_autostart_body),
+                status = stringResource(R.string.help_autostart_unknown),
+                ok = false,
+                unknown = true,
+                button = stringResource(R.string.help_open_autostart),
+                onButton = { open(autostartIntent, Health.fallbackIntent(ctx)) }
+            )
+        }
         val overlayOk = remember(tick) { RingLauncher.canOpenOverApps(ctx) }
         HelpCard(
             title = stringResource(R.string.help_overlay_title),
@@ -370,7 +385,15 @@ fun HelpScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun HelpCard(title: String, body: String, status: String, ok: Boolean, button: String?, onButton: () -> Unit) {
+private fun HelpCard(
+    title: String,
+    body: String,
+    status: String,
+    ok: Boolean,
+    button: String?,
+    onButton: () -> Unit,
+    unknown: Boolean = false
+) {
     Column(
         Modifier.fillMaxWidth().background(CardBg, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             .padding(16.dp),
@@ -378,7 +401,16 @@ private fun HelpCard(title: String, body: String, status: String, ok: Boolean, b
     ) {
         Text(title, fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Ink)
         Text(body, fontSize = 14.sp, color = Muted)
-        Text(status, fontSize = 14.sp, color = if (ok) Blue else Color(0xFFD9534F), fontWeight = FontWeight.Medium)
+        Text(
+            status,
+            fontSize = 14.sp,
+            color = when {
+                unknown -> Muted
+                ok -> Blue
+                else -> Color(0xFFD9534F)
+            },
+            fontWeight = FontWeight.Medium
+        )
         if (button != null) {
             TextButton(onClick = onButton) { Text(button, color = Blue) }
         }

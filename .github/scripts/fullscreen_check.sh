@@ -69,10 +69,17 @@ adb shell locksettings set-disabled false >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_SLEEP
 sleep 3
 state > "$OUT/locked-before.txt"
+adb shell dumpsys power 2>/dev/null | grep -E "mWakefulness=" | head -1 > "$OUT/locked-wake-before.txt"
 wait_ring 150
 sleep 3
 adb exec-out screencap -p > "$SHOTS/20-locked-ring.png"
 state > "$OUT/locked-state.txt"
+adb shell dumpsys power 2>/dev/null | grep -E "mWakefulness=" | head -1 > "$OUT/locked-wake-after.txt"
+{
+  echo "before the alarm: $(cat "$OUT/locked-wake-before.txt")"
+  echo "after the alarm:  $(cat "$OUT/locked-wake-after.txt")"
+  echo "the screen woke by itself: $(grep -q "mWakefulness=Awake" "$OUT/locked-wake-after.txt" && echo True || echo False)"
+} | tee "$OUT/locked-wake.txt"
 cat "$OUT/locked-state.txt"
 echo "== shot: $(stat -c%s "$SHOTS/20-locked-ring.png" 2>/dev/null) bytes"
 
@@ -438,10 +445,12 @@ if node is not None:
 PY
 adb shell am force-stop "$PKG" || true
 
-echo "############ Both notices at once"
-# Both permissions denied and no dismissal stored, so the two cards are on the alarm screen together.
+echo "############ The health row on launch"
+# Four things the alarm needs; take three of them away and open the app as he would.
 adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT deny >/dev/null 2>&1 || true
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny >/dev/null 2>&1 || true
+adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell dumpsys deviceidle whitelist -"$PKG" >/dev/null 2>&1 || true
 cat > "$OUT/empty-prefs.xml" <<XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
@@ -453,9 +462,68 @@ wake
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null 2>&1
 sleep 5
-adb exec-out screencap -p > "$SHOTS/31-two-notices.png"
-echo "== two-notice shot: $(stat -c%s "$SHOTS/31-two-notices.png" 2>/dev/null) bytes"
+adb exec-out screencap -p > "$SHOTS/31-health.png"
+echo "== health shot: $(stat -c%s "$SHOTS/31-health.png" 2>/dev/null) bytes"
+python3 - "$ROOT" "$OUT" <<'PY7'
+import os, sys
+root, out = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(root, ".github", "scripts"))
+import shots as S
+try:
+    tree = S.dump_nodes()
+    texts = [n.get("text") or "" for n in tree.iter("node")]
+    items = [name for name in ("ملء الشاشة", "الإشعارات", "قيود البطارية", "الظهور فوق التطبيقات")
+             if any(t == name for t in texts)]
+    title = any("إعداد مطلوب" in t for t in texts)
+    print("health row on launch:", title, "items:", items)
+    open(os.path.join(out, "health.txt"), "w").write(
+        "the health row is shown: %s\nthe missing items it names: %s\n" % (title, ", ".join(items)))
+except SystemExit as exc:
+    print("health row step failed:", exc)
+    open(os.path.join(out, "health.txt"), "w").write("dump failed: %s\n" % exc)
+PY7
 adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1 || true
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell dumpsys deviceidle whitelist +"$PKG" >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" || true
+
+echo "############ CASE 5: the full-screen alarm withdrawn, screen off, then the phone is picked up"
+# MIUI takes this permission away on its own. The alarm must still ring, and the ring screen must be
+# there the moment the screen comes on, without the member unlocking anything else.
+adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT deny >/dev/null 2>&1 || true
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
+wake
+adb shell locksettings clear --old 1234 >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+sleep 1
+seed_alarm 2 9316 "منبه تجريبي 6"
+adb shell locksettings set-pin 1234 >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_SLEEP
+sleep 3
+adb shell dumpsys power 2>/dev/null | grep -E "mWakefulness=" | head -1 > "$OUT/fsi-withdrawn-sleeping.txt"
+# The ring itself: the notification must be there even though the screen stayed off.
+for i in $(seq 1 150); do
+  sleep 1
+  if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG"; then break; fi
+done
+adb exec-out screencap -p > "$SHOTS/36-fsi-withdrawn-asleep.png"
+adb shell dumpsys power 2>/dev/null | grep -E "mWakefulness=" | head -1 > "$OUT/fsi-withdrawn-after-ring.txt"
+# He picks the phone up: the screen comes on, and the ring screen must be the thing he sees.
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+sleep 4
+adb exec-out screencap -p > "$SHOTS/36b-fsi-withdrawn-woken.png"
+{
+  echo "the screen while the alarm rang, untouched: $(cat "$OUT/fsi-withdrawn-sleeping.txt") -> $(cat "$OUT/fsi-withdrawn-after-ring.txt")"
+  echo "-- the ring screen after the screen came on:"
+  adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity" | head -2
+  echo "ring screen resumed: $(adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity" | grep -q RingActivity && echo True || echo False)"
+} | tee "$OUT/fsi-withdrawn.txt"
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" || true
+wake
+adb shell locksettings clear --old 1234 >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1 || true
+sleep 2
 echo "############ done"

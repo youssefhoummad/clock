@@ -5,8 +5,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -111,6 +113,12 @@ class RingService : Service() {
             return START_NOT_STICKY
         }
 
+        // Keeps the processor awake for the whole ring, so the tone cannot be cut off when the screen
+        // sleeps, and watches for the phone being unlocked or woken: with the full-screen alarm
+        // withdrawn, that is the moment the ring screen can still be opened.
+        acquireWakeLock()
+        watchForScreenOn()
+
         // The start happens once the service is in the foreground, which is what Android 14 asks of a
         // background start; the permission is what lets the screen come over another app.
         val opened = willOpen && RingLauncher.open(this, kind, id)
@@ -152,6 +160,59 @@ class RingService : Service() {
 
     /** Set when the ring screen was opened and may still be refused: the card then says so. */
     private var pendingNotice: String? = null
+
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var screenReceiver: BroadcastReceiver? = null
+
+    /** Holds the processor awake for the ring, a minute past the silence delay. */
+    private fun acquireWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        val power = getSystemService(PowerManager::class.java) ?: return
+        wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "clock:ring").apply {
+            setReferenceCounted(false)
+            acquire(Store.silenceMinutes(this@RingService) * 60_000L + 60_000L)
+        }
+    }
+
+    /**
+     * Opens the ring screen when the member unlocks the phone or turns the screen on while the alarm
+     * rings. This is the way back when the full-screen alarm has been withdrawn (MIUI does that on its
+     * own schedule): the alarm then only sits in the shade until the phone is picked up. When the
+     * phone does not allow the screen over an app either, the card stays and the ring keeps playing.
+     */
+    private fun watchForScreenOn() {
+        if (screenReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (RingLauncher.screenShown) return
+                if (!RingLauncher.canOpenOverApps(this@RingService)) return
+                RingLauncher.open(this@RingService, ringKind, ringId)
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        try {
+            registerReceiver(receiver, filter)
+            screenReceiver = receiver
+        } catch (_: Exception) {
+            screenReceiver = null
+        }
+    }
+
+    private fun releaseRingGuards() {
+        try {
+            screenReceiver?.let { unregisterReceiver(it) }
+        } catch (_: Exception) {
+        }
+        screenReceiver = null
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (_: Exception) {
+        }
+        wakeLock = null
+    }
 
     /** The ring screen never came to the front: the notification carries stop and snooze instead. */
     private val refusedCheck = Runnable {
@@ -424,6 +485,7 @@ class RingService : Service() {
         ringing = false
         handler.removeCallbacks(autoStop)
         handler.removeCallbacks(refusedCheck)
+        releaseRingGuards()
         stopSound()
         vibrator().cancel()
         super.onDestroy()

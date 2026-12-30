@@ -120,6 +120,9 @@ jobs:
             out/granted-ring.txt
             out/refused-line.txt
             out/start-failed-line.txt
+            out/health.txt
+            out/locked-wake.txt
+            out/fsi-withdrawn.txt
             out/ring-activity-disabled.txt
             out/instrument-verdict.txt
             app/build/outputs/apk/debug/app-debug.apk

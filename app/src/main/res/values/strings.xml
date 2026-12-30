@@ -132,6 +132,18 @@
     <string name="overlay_notice_action">فتح الإعداد</string>
     <string name="notice_dismiss">إخفاء</string>
 
+    <!-- What the phone must allow, read live every time the app comes to the front -->
+    <string name="health_title">إعداد مطلوب حتى يرن المنبه في وقته</string>
+    <string name="health_full_screen">ملء الشاشة</string>
+    <string name="health_notifications">الإشعارات</string>
+    <string name="health_battery">قيود البطارية</string>
+    <string name="health_overlay">الظهور فوق التطبيقات</string>
+    <string name="health_open">فتح</string>
+    <string name="help_autostart_title">التشغيل التلقائي</string>
+    <string name="help_autostart_body">شاومي توقف التطبيق الذي ليس في قائمة التشغيل التلقائي. لا يستطيع التطبيق قراءة حالته، فيفتح لك الصفحة فقط.</string>
+    <string name="help_autostart_unknown">غير معروف على هذا الهاتف</string>
+    <string name="help_open_autostart">فتح الإعداد</string>
+
     <!-- Settings -->
     <string name="settings">الإعدادات</string>
     <string name="settings_clock_section">إعدادات الساعة</string>

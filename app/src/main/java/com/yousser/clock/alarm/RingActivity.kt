@@ -101,17 +101,21 @@ class RingActivity : ComponentActivity() {
     }
 
     private fun applyLockScreenFlags() {
-        // The setting decides whether the ring screen may appear over the lock screen.
+        // The screen wakes for every alarm, whatever the lock-screen setting says: a dozing phone
+        // must not swallow the ring. The setting decides only whether the ring screen may appear over
+        // the lock screen, so with it off the screen wakes to the keyguard and the ring shows after
+        // he unlocks.
         val lock = Store.lockScreenOn(this)
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(lock)
-            setTurnScreenOn(lock)
-        } else if (lock) {
+            setTurnScreenOn(true)
+        } else {
             @Suppress("DEPRECATION")
-            window.addFlags(
-                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-            )
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+            if (lock) {
+                @Suppress("DEPRECATION")
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+            }
         }
     }
 

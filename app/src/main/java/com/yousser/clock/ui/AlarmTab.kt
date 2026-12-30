@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.yousser.clock.R
 import com.yousser.clock.data.Alarm
 import com.yousser.clock.alarm.AlarmMath
+import com.yousser.clock.alarm.Health
 import com.yousser.clock.alarm.RingLauncher
 import com.yousser.clock.alarm.Scheduler
 import com.yousser.clock.data.Store
@@ -227,59 +228,66 @@ private fun AlarmCard(
 }
 
 /**
- * Android 14 and later can refuse the full-screen alarm: the ring then shows as an ordinary
- * notification and the screen stays off. The row appears only while that permission is missing,
- * so the alarm screen never surprises him by not appearing.
+ * The alarm needs four things from the phone: the full-screen alarm, notifications, no battery
+ * restriction, and the right to appear over other apps. Any of them can be taken away while the app
+ * sits idle — MIUI withdraws them on its own schedule — so this row reads all four live every time
+ * the app comes to the front and names the ones that are missing, each with its own page.
  */
 @Composable
-fun FullScreenNotice() {
-    if (Build.VERSION.SDK_INT < 34) return
+fun HealthNotice() {
     val ctx = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var tick by remember { mutableIntStateOf(0) }
+    // Dismissing hides the row until the member comes back to the app; while something is still
+    // missing it returns, so the alarm never loses a permission without saying so.
+    var hidden by remember { mutableStateOf(false) }
     DisposableEffect(owner) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) tick++ }
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) {
+                tick++
+                hidden = false
+            }
+        }
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
-    val allowed = remember(tick) {
-        ctx.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true
-    }
-    // Hidden for good once the member dismisses it; the card in settings keeps the guidance.
-    var hidden by remember(tick) { mutableStateOf(Store.fullScreenNoticeHidden(ctx)) }
-    if (allowed || hidden) return
-    val pkgUri = Uri.parse("package:" + ctx.packageName)
+    val missing = remember(tick) { Health.missing(ctx) }
+    if (missing.isEmpty() || hidden) return
     Card(Modifier.padding(start = 16.dp, end = 16.dp)) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.full_screen_notice),
-                modifier = Modifier.weight(1f),
-                fontSize = 15.sp,
-                color = Ink
-            )
-            TextButton(onClick = {
-                try {
-                    ctx.startActivity(
-                        Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", pkgUri)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.health_title),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Ink
+                )
+                IconAction("close", onClick = { hidden = true }, description = stringResource(R.string.notice_dismiss))
+            }
+            for (item in missing) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = Health.label(ctx, item),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 14.sp,
+                        color = Muted
                     )
-                } catch (_: Exception) {
-                    try {
-                        ctx.startActivity(
-                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    } catch (_: Exception) {
-                    }
+                    TextButton(onClick = {
+                        try {
+                            ctx.startActivity(Health.settingsIntent(ctx, item))
+                        } catch (_: Exception) {
+                            try {
+                                ctx.startActivity(Health.fallbackIntent(ctx))
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }) { Text(stringResource(R.string.health_open), color = Blue, fontSize = 14.sp) }
                 }
-            }) { Text(stringResource(R.string.full_screen_notice_action), color = Blue, fontSize = 15.sp) }
-            IconAction("close", onClick = {
-                Store.setFullScreenNoticeHidden(ctx, true)
-                hidden = true
-            }, description = stringResource(R.string.notice_dismiss))
+            }
         }
     }
 }
@@ -294,64 +302,10 @@ private fun NoticeCards() {
         Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        FullScreenNotice()
-        OverlayNotice()
+        HealthNotice()
     }
 }
 
-/**
- * Shown while the app may not appear over other apps: without it the alarm stays a banner while the
- * member is using the phone, instead of taking the whole screen.
- */
-@Composable
-fun OverlayNotice() {
-    val ctx = LocalContext.current
-    val owner = LocalLifecycleOwner.current
-    var tick by remember { mutableIntStateOf(0) }
-    // Dismissing hides the row only until the member comes back to the app: while the permission is
-    // still missing it returns, so the alarm never loses its screen without saying why.
-    var hidden by remember { mutableStateOf(false) }
-    DisposableEffect(owner) {
-        val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_RESUME) {
-                tick++
-                hidden = false
-            }
-        }
-        owner.lifecycle.addObserver(obs)
-        onDispose { owner.lifecycle.removeObserver(obs) }
-    }
-    val allowed = remember(tick) { RingLauncher.canOpenOverApps(ctx) }
-    if (allowed || hidden) return
-    val pkgUri = Uri.parse("package:" + ctx.packageName)
-    Card(Modifier.padding(start = 16.dp, end = 16.dp)) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.overlay_notice),
-                modifier = Modifier.weight(1f),
-                fontSize = 15.sp,
-                color = Ink
-            )
-            TextButton(onClick = {
-                try {
-                    ctx.startActivity(RingLauncher.overlaySettingsIntent(ctx))
-                } catch (_: Exception) {
-                    try {
-                        ctx.startActivity(
-                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    } catch (_: Exception) {
-                    }
-                }
-            }) { Text(stringResource(R.string.overlay_notice_action), color = Blue, fontSize = 15.sp) }
-            IconAction("close", onClick = { hidden = true }, description = stringResource(R.string.notice_dismiss))
-        }
-    }
-}
 
 @Composable
 private fun SelectionHeader(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit) {
