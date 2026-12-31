@@ -11,7 +11,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-PKG = "com.yousser.clock"
+PKG = "com.temzit.clock"
 TABS = [
     ("1-alarm", "المنبه"),
     ("2-world-clock", "الساعة العالمية"),

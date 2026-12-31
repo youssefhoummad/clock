@@ -5,7 +5,7 @@ set -uo pipefail
 ROOT="$PWD"
 OUT="$ROOT/out"
 mkdir -p "$OUT/shots" "$OUT/compare"
-PKG=com.yousser.clock
+PKG=com.temzit.clock
 
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
@@ -47,7 +47,7 @@ PIXEL_PY="$HOME/pixel-venv/bin/python"
   || { echo "Pixel check failed: bright bottom rows in dark mode, or Pillow missing"; exit 1; }
 
 # Smoke test: alarm one minute ahead, and a 5 second timer.
-adb shell am instrument -w -e class com.yousser.clock.SmokeTest,com.yousser.clock.alarm.MediaStopTest "$PKG.test/androidx.test.runner.AndroidJUnitRunner" \
+adb shell am instrument -w -e class com.temzit.clock.SmokeTest,com.temzit.clock.alarm.MediaStopTest "$PKG.test/androidx.test.runner.AndroidJUnitRunner" \
   | tee "$OUT/instrument.txt"
 # The verdict is checked in its own workflow step, after the full-screen checks have run: a failing
 # test must not cost the frames that show what the alarm actually did.

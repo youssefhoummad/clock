@@ -9,7 +9,7 @@ ROOT="$PWD"
 OUT="$ROOT/out"
 SHOTS="$OUT/shots"
 mkdir -p "$SHOTS"
-PKG=com.yousser.clock
+PKG=com.temzit.clock
 
 wake() { adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1; }
 
@@ -254,7 +254,7 @@ try:
     services = S.adb("shell", "dumpsys", "activity", "services").decode("utf-8", "replace")
     notes = S.adb("shell", "dumpsys", "notification").decode("utf-8", "replace")
     stopped = "RingService" not in services
-    gone = "com.yousser.clock" not in notes
+    gone = "com.temzit.clock" not in notes
     open(os.path.join(out, "card-stop.txt"), "w").write(
         "stop button tapped\nring service stopped: %s\nnotification gone: %s\n" % (stopped, gone))
     print("stop button:", stopped, gone)

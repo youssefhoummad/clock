@@ -133,6 +133,12 @@
     <string name="channel_quiet_description">إشعار المنبه أثناء عرض شاشة الرنين</string>
     <string name="channel_fallback_name">رنين بديل</string>
     <string name="channel_fallback_description">يظهر عندما لا يمكن تشغيل نغمة المنبه</string>
+    <string name="run_timer_title">المؤقت</string>
+    <string name="run_stopwatch_title">ساعة الإيقاف</string>
+    <string name="run_pause">إيقاف مؤقت</string>
+    <string name="run_stop">إيقاف</string>
+    <string name="channel_run_name">المؤقت وساعة الإيقاف</string>
+    <string name="channel_run_description">إشعار دائم يعرض الوقت المتبقي أو المنقضي، مع زرّي الإيقاف المؤقت والإلغاء</string>
     <string name="channel_upcoming_name">قبل الرنين</string>
     <string name="channel_upcoming_description">إشعار قبل رنين المنبه بعشر دقائق</string>
     <string name="upcoming_title">المنبه يرن الساعة %1$s</string>

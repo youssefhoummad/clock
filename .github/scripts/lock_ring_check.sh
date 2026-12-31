@@ -6,7 +6,7 @@ set -uo pipefail
 ROOT="$PWD"
 OUT="$ROOT/out"
 mkdir -p "$OUT/shots"
-PKG=com.yousser.clock
+PKG=com.temzit.clock
 
 adb wait-for-device
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
@@ -45,7 +45,7 @@ adb shell dumpsys window 2>/dev/null | grep -E "mAwake|mScreenOn|isKeyguardShowi
 echo "== screen off, waiting for the alarm"
 for i in $(seq 1 40); do
   sleep 5
-  if adb shell dumpsys activity activities 2>/dev/null | grep -q "com.yousser.clock/.alarm.RingActivity"; then
+  if adb shell dumpsys activity activities 2>/dev/null | grep -q "com.temzit.clock/.alarm.RingActivity"; then
     echo "== ring screen is up after $((i * 5))s"
     break
   fi

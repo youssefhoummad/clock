@@ -17,11 +17,11 @@ gradle.taskGraph.whenReady { graph ->
 }
 
 android {
-    namespace 'com.yousser.clock'
+    namespace 'com.temzit.clock'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.yousser.clock'
+        applicationId 'com.temzit.clock'
         minSdk 26
         targetSdk 34
         versionCode 15
