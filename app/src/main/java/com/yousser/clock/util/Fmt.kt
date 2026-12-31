@@ -72,19 +72,23 @@ object Fmt {
         }
     }
 
-    /** The Arabic word for a number of hours: 1 hour, 2 hours, 3 to 10, and 11 and more. */
-    fun hoursWord(res: Resources, h: Long): String = when (h) {
-        1L -> res.getString(R.string.hours_one)
-        2L -> res.getString(R.string.hours_two)
-        in 3L..10L -> res.getString(R.string.hours_few)
-        else -> res.getString(R.string.hours_many)
+    /**
+     * The Arabic phrase for a number of hours: "ساعة واحدة", "ساعتين", "3 ساعات", "11 ساعة".
+     * The numeral belongs to the phrase, and Arabic leaves it out for one and two.
+     */
+    fun hoursPhrase(res: Resources, h: Long): String = when {
+        h == 1L -> res.getString(R.string.hours_one)
+        h == 2L -> res.getString(R.string.hours_two)
+        h in 3L..10L -> "$h ${res.getString(R.string.hours_few)}"
+        else -> "$h ${res.getString(R.string.hours_many)}"
     }
 
-    /** The Arabic word for a number of minutes, with the same forms as [hoursWord]. */
-    fun minutesWord(res: Resources, m: Long): String = when (m) {
-        2L -> res.getString(R.string.minutes_two)
-        in 3L..10L -> res.getString(R.string.minutes_few)
-        else -> res.getString(R.string.minutes_one)
+    /** The Arabic phrase for a number of minutes, with the same forms as [hoursPhrase]. */
+    fun minutesPhrase(res: Resources, m: Long): String = when {
+        m == 1L -> res.getString(R.string.minutes_one)
+        m == 2L -> res.getString(R.string.minutes_two)
+        m in 3L..10L -> "$m ${res.getString(R.string.minutes_few)}"
+        else -> "$m ${res.getString(R.string.minutes_many)}"
     }
 
     /** "+3 ساعات", "-5 ساعات", or "نفس التوقيت المحلي". */
@@ -96,8 +100,8 @@ object Fmt {
         val h = absMinutes / 60
         val m = absMinutes % 60
         val parts = listOfNotNull(
-            if (h > 0) "$h ${hoursWord(res, h.toLong())}" else null,
-            if (m > 0) "$m ${minutesWord(res, m.toLong())}" else null
+            if (h > 0) hoursPhrase(res, h.toLong()) else null,
+            if (m > 0) minutesPhrase(res, m.toLong()) else null
         )
         // A difference under a minute has no hours or minutes to print.
         if (parts.isEmpty()) return res.getString(R.string.same_local_time)
@@ -108,8 +112,8 @@ object Fmt {
     fun hoursMinutes(res: Resources, totalMinutes: Long): String {
         val (h, m) = AlarmMath.hoursAndMinutes(totalMinutes)
         val parts = listOfNotNull(
-            if (h > 0) "$h ${hoursWord(res, h)}" else null,
-            if (m > 0 || h == 0L) "$m ${minutesWord(res, m)}" else null
+            if (h > 0) hoursPhrase(res, h) else null,
+            if (m > 0 || h == 0L) minutesPhrase(res, m) else null
         )
         return parts.joinToString(res.getString(R.string.duration_join))
     }

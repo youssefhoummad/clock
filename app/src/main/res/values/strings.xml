@@ -26,9 +26,21 @@
     <string name="alarm_add">إضافة منبه</string>
     <string name="alarm_edit">تعديل المنبه</string>
     <string name="selection_cancel">إلغاء التحديد</string>
-    <string name="selection_count">%1$d محدد</string>
+    <plurals name="selection_count">
+        <item quantity="one">تم تحديد منبه واحد</item>
+        <item quantity="two">تم تحديد منبهين</item>
+        <item quantity="few">تم تحديد %1$d منبهات</item>
+        <item quantity="many">تم تحديد %1$d منبهاً</item>
+        <item quantity="other">تم تحديد %1$d منبه</item>
+    </plurals>
     <string name="selection_all">تحديد الكل</string>
-    <string name="delete_alarms_question">حذف %1$d منبه؟</string>
+    <plurals name="delete_alarms_question">
+        <item quantity="one">حذف منبه واحد؟</item>
+        <item quantity="two">حذف منبهين؟</item>
+        <item quantity="few">حذف %1$d منبهات؟</item>
+        <item quantity="many">حذف %1$d منبهاً؟</item>
+        <item quantity="other">حذف %1$d منبه؟</item>
+    </plurals>
 
     <!-- Alarm sheet -->
     <string name="wheel_minutes_short">دق</string>
@@ -60,16 +72,17 @@
     <string name="day_sunday">الأحد</string>
 
     <!-- Durations: one word per Arabic form, so a translation can supply its own forms. -->
-    <string name="hours_one">ساعة</string>
-    <string name="hours_two">ساعتان</string>
+    <!-- The Arabic word for a number of hours: one, two, three to ten, and eleven and more.
+         The numeral is part of the phrase, and Arabic drops it for one and two. -->
+    <string name="hours_one">ساعة واحدة</string>
+    <string name="hours_two">ساعتين</string>
     <string name="hours_few">ساعات</string>
     <string name="hours_many">ساعة</string>
-    <string name="minutes_one">دقيقة</string>
-    <string name="minutes_two">دقيقتان</string>
+    <string name="minutes_one">دقيقة واحدة</string>
+    <string name="minutes_two">دقيقتين</string>
     <string name="minutes_few">دقائق</string>
     <string name="minutes_many">دقيقة</string>
     <string name="duration_join">" و "</string>
-    <string name="minutes_option">%1$d %2$s</string>
 
     <!-- World clock -->
     <string name="world_add_city">إضافة مدينة</string>
@@ -103,7 +116,7 @@
     <string name="ring_timer_finished">انتهى المؤقت</string>
     <string name="ring_alarm_ringing">المنبه يرن</string>
     <string name="ring_tap_to_stop">اضغط لإيقاف الرنين</string>
-    <string name="ring_snooze_for">غفوة %1$d دقائق</string>
+    <string name="ring_snooze_for">غفوة %1$s</string>
     <string name="ring_volume_zero">صوت المنبه صفر، لن تسمع الرنين. ارفع مستوى الصوت.</string>
     <!-- The card says why the ring screen did not open, and its action opens the setting. -->
     <string name="ring_overlay_needed">الإذن بالظهور فوق التطبيقات غير مسموح</string>
@@ -164,7 +177,13 @@
     <string name="settings_snooze">غفوة</string>
     <string name="settings_snooze_count">عدد الغفوات</string>
     <string name="settings_snooze_count_body">عدد مرات الغفوة المسموحة لكل رنين</string>
-    <string name="settings_snooze_count_label">%1$d مرات</string>
+    <plurals name="settings_snooze_count_label">
+        <item quantity="one">مرة واحدة</item>
+        <item quantity="two">مرتين</item>
+        <item quantity="few">%1$d مرات</item>
+        <item quantity="many">%1$d مرة</item>
+        <item quantity="other">%1$d مرة</item>
+    </plurals>
     <string name="settings_volume_keys">أزرار الصوت</string>
     <string name="settings_volume_keys_body">تخصيص وظيفة زر الطاقة وأزرار مستوى الصوت أثناء الرنين</string>
     <string name="settings_pre_ring">الإشعار قبل الرنين</string>

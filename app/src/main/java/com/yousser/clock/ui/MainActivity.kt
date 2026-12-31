@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.contentDescription
@@ -193,7 +194,7 @@ fun App() {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.delete_alarms_question, selectedAlarms.size)) },
+            title = { Text(pluralStringResource(R.plurals.delete_alarms_question, selectedAlarms.size, selectedAlarms.size)) },
             confirmButton = {
                 TextButton(onClick = {
                     selectedAlarms.forEach { id ->

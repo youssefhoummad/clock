@@ -239,7 +239,7 @@ private fun RingScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A3D46))
                     ) {
                         Text(
-                            stringResource(R.string.ring_snooze_for, Store.snoozeMinutes(ctx)),
+                            stringResource(R.string.ring_snooze_for, Fmt.minutesPhrase(ctx.resources, Store.snoozeMinutes(ctx).toLong())),
                             fontSize = 18.sp
                         )
                     }

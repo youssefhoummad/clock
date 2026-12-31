@@ -117,7 +117,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onExtra: () -> Unit) 
             title = stringResource(R.string.settings_silence),
             subtitle = stringResource(R.string.settings_silence_body),
             options = Store.SILENCE_CHOICES,
-            label = { res.getString(R.string.minutes_option, it, Fmt.minutesWord(res, it.toLong())) },
+            label = { Fmt.minutesPhrase(res, it.toLong()) },
             selected = silence,
             onPick = { silence = it; Store.setSilenceMinutes(ctx, it) }
         )
@@ -175,7 +175,7 @@ fun ExtraSettingsScreen(onBack: () -> Unit) {
             title = stringResource(R.string.settings_snooze),
             subtitle = null,
             options = Store.SNOOZE_CHOICES,
-            label = { res.getString(R.string.minutes_option, it, Fmt.minutesWord(res, it.toLong())) },
+            label = { Fmt.minutesPhrase(res, it.toLong()) },
             selected = snooze,
             onPick = { snooze = it; Store.setSnoozeMinutes(ctx, it) }
         )
@@ -184,7 +184,7 @@ fun ExtraSettingsScreen(onBack: () -> Unit) {
             title = stringResource(R.string.settings_snooze_count),
             subtitle = stringResource(R.string.settings_snooze_count_body),
             options = Store.SNOOZE_LIMIT_CHOICES,
-            label = { res.getString(R.string.settings_snooze_count_label, it) },
+            label = { res.getQuantityString(R.plurals.settings_snooze_count_label, it, it) },
             selected = limit,
             onPick = { limit = it; Store.setSnoozeLimit(ctx, it) }
         )
