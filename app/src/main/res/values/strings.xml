@@ -170,7 +170,7 @@
     <string name="settings_pre_ring">الإشعار قبل الرنين</string>
     <string name="settings_pre_ring_body">عرض إشعار قبل رنين المنبهات بعشر دقائق</string>
     <string name="settings_lock_screen">إظهار التنبيهات على شاشة القفل</string>
-    <string name="settings_lock_screen_body">عرض التنبيهات التي ترن خلال 12 ساعة على شاشة القفل.</string>
+    <string name="settings_lock_screen_body">عرض شاشة المنبه وإشعاره فوق شاشة القفل عند الرنين.</string>
     <string name="volume_key_snooze">غفوة</string>
     <string name="volume_key_stop">إيقاف</string>
     <string name="volume_key_mute">كتم الصوت</string>

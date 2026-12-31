@@ -431,7 +431,7 @@ private fun AlarmSheet(editing: Alarm?, onDismiss: () -> Unit) {
                         daysMask = days,
                         ringtone = ringtone.ifEmpty { null },
                         vibrate = vibrate,
-                        deleteAfterRing = deleteAfter,
+                        deleteAfterRing = deleteAfter && days == 0,
                         label = label.trim()
                     )
                     Store.upsertAlarm(ctx, alarm)
@@ -483,7 +483,11 @@ private fun AlarmSheet(editing: Alarm?, onDismiss: () -> Unit) {
                     }
                     SheetRow(stringResource(R.string.repeat), Fmt.repeatLabel(ctx.resources, days)) { repeatDialog = true }
                     SwitchRow(stringResource(R.string.alarm_vibrate), vibrate) { vibrate = it }
-                    SwitchRow(stringResource(R.string.alarm_delete_after), deleteAfter) { deleteAfter = it }
+                    // Only a one-time alarm can delete itself: for a repeating alarm the switch would
+                    // be a control that silently does nothing.
+                    if (days == 0) {
+                        SwitchRow(stringResource(R.string.alarm_delete_after), deleteAfter) { deleteAfter = it }
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))

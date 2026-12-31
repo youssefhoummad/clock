@@ -1,30 +1,26 @@
 package com.yousser.clock.data
 
-import kotlin.math.abs
-
 /**
  * Stopwatch arithmetic without Android classes, so it can be unit tested.
  *
- * elapsedRealtime() restarts from zero after a reboot, so a run that was going during a reboot
- * would show a wrong time. The boot marker (wall time minus elapsed time) stays the same while the
- * device runs; a change of more than [REBOOT_TOLERANCE_MS] means the device rebooted.
+ * The run is measured only with elapsedRealtime(), which counts from the boot and cannot be moved
+ * from the system clock screen: changing the time of day neither stops the run nor changes what it
+ * shows. That clock restarts from zero at every boot, so a run whose start lies ahead of the elapsed
+ * clock can only have been cut by a reboot.
  */
 object StopwatchMath {
-    const val REBOOT_TOLERANCE_MS = 5_000L
 
-    fun bootWall(wallMs: Long, elapsedMs: Long): Long = wallMs - elapsedMs
+    /** True when the run was going before a reboot. Only the elapsed clock can tell. */
+    fun interrupted(s: StopwatchState, nowElapsed: Long): Boolean =
+        s.running && s.startedAtElapsed > 0L && nowElapsed < s.startedAtElapsed
 
-    /** True when a running stopwatch was started before a reboot. Unknown marker (0) is never interrupted. */
-    fun interrupted(s: StopwatchState, nowWall: Long, nowElapsed: Long): Boolean {
-        if (!s.running || s.bootWallAtStart == 0L) return false
-        return abs(bootWall(nowWall, nowElapsed) - s.bootWallAtStart) > REBOOT_TOLERANCE_MS
-    }
-
-    /** Time to show now. An interrupted or impossible (negative) run shows the time saved before it started. */
-    fun elapsed(s: StopwatchState, nowElapsed: Long, nowWall: Long): Long {
+    /**
+     * Time to show now. A run cut by a reboot, or one whose start was never recorded, shows the time
+     * saved before it started instead of a wrong number.
+     */
+    fun elapsed(s: StopwatchState, nowElapsed: Long): Long {
         if (!s.running) return s.accumulatedMs
-        if (interrupted(s, nowWall, nowElapsed)) return s.accumulatedMs
-        val delta = nowElapsed - s.startedAtElapsed
-        return if (delta < 0) s.accumulatedMs else s.accumulatedMs + delta
+        if (s.startedAtElapsed <= 0L || nowElapsed < s.startedAtElapsed) return s.accumulatedMs
+        return s.accumulatedMs + (nowElapsed - s.startedAtElapsed)
     }
 }

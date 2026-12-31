@@ -53,9 +53,7 @@ data class StopwatchState(
     val accumulatedMs: Long = 0L,
     /** SystemClock.elapsedRealtime() when the current run started. */
     val startedAtElapsed: Long = 0L,
-    val laps: List<Long> = emptyList(),
-    /** Wall time minus elapsed time at the start of the run (see StopwatchMath); 0 when unknown. */
-    val bootWallAtStart: Long = 0L
+    val laps: List<Long> = emptyList()
 )
 
 enum class TimerMode { IDLE, RUNNING, PAUSED }
@@ -206,8 +204,7 @@ object Store {
                 running = o.optBoolean("running", false),
                 accumulatedMs = o.optLong("acc", 0L),
                 startedAtElapsed = o.optLong("start", 0L),
-                laps = list,
-                bootWallAtStart = o.optLong("boot", 0L)
+                laps = list
             )
         } catch (e: Exception) {
             StopwatchState()
@@ -221,7 +218,6 @@ object Store {
             .put("running", s.running)
             .put("acc", s.accumulatedMs)
             .put("start", s.startedAtElapsed)
-            .put("boot", s.bootWallAtStart)
             .put("laps", laps)
         prefs(ctx).edit().putString("stopwatch", o.toString()).apply()
     }

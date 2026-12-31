@@ -10,6 +10,11 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Android 12 and 12L know no USE_EXACT_ALARM, so the pre-ring notification would fall back to
+         an inexact alarm there and could arrive after the alarm it announces. -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
     <!-- Opens the ring screen over whatever the member is using; Xiaomi phones also require it
          before an alarm may take the screen. No internet, no tracking: only drawing over apps. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />

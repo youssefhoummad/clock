@@ -43,7 +43,7 @@ fun StopwatchTab(onMenu: () -> Unit) {
     var st by remember {
         mutableStateOf(
             Store.stopwatch(ctx).let { saved ->
-                if (StopwatchMath.interrupted(saved, System.currentTimeMillis(), SystemClock.elapsedRealtime())) {
+                if (StopwatchMath.interrupted(saved, SystemClock.elapsedRealtime())) {
                     // The device rebooted during the run: keep the time saved before it started, stopped.
                     StopwatchState(running = false, accumulatedMs = saved.accumulatedMs, laps = saved.laps)
                         .also { Store.saveStopwatch(ctx, it) }
@@ -54,7 +54,6 @@ fun StopwatchTab(onMenu: () -> Unit) {
         )
     }
     var nowElapsed by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    var nowWall by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     val started = rememberStarted()
     // Redraws only while running and visible. The run itself keeps going in the background: it is
@@ -62,14 +61,12 @@ fun StopwatchTab(onMenu: () -> Unit) {
     LaunchedEffect(st.running, started) {
         while (st.running && started) {
             nowElapsed = SystemClock.elapsedRealtime()
-            nowWall = System.currentTimeMillis()
             delay(31)
         }
         nowElapsed = SystemClock.elapsedRealtime()
-        nowWall = System.currentTimeMillis()
     }
 
-    val elapsed = StopwatchMath.elapsed(st, nowElapsed, nowWall)
+    val elapsed = StopwatchMath.elapsed(st, nowElapsed)
 
     fun save(s: StopwatchState) {
         Store.saveStopwatch(ctx, s)
@@ -118,13 +115,13 @@ fun StopwatchTab(onMenu: () -> Unit) {
             if (st.running) {
                 // The time is read at the tap: the value drawn on screen can be a frame old.
                 RoundButton(onClick = {
-                    val exact = StopwatchMath.elapsed(st, SystemClock.elapsedRealtime(), System.currentTimeMillis())
+                    val exact = StopwatchMath.elapsed(st, SystemClock.elapsedRealtime())
                     save(st.copy(laps = st.laps + exact))
                 }, description = stringResource(R.string.stopwatch_lap)) {
                     Text(stringResource(R.string.stopwatch_lap), fontSize = 15.sp, color = Ink)
                 }
                 PillButton(onClick = {
-                    val exact = StopwatchMath.elapsed(st, SystemClock.elapsedRealtime(), System.currentTimeMillis())
+                    val exact = StopwatchMath.elapsed(st, SystemClock.elapsedRealtime())
                     save(StopwatchState(running = false, accumulatedMs = exact, laps = st.laps))
                 }, description = stringResource(R.string.stopwatch_pause)) { Glyph("pause", Blue, Modifier.size(28.dp)) }
             } else {
@@ -139,13 +136,10 @@ fun StopwatchTab(onMenu: () -> Unit) {
                     Spacer(Modifier.size(64.dp))
                 }
                 PillButton(onClick = {
-                    val nowE = SystemClock.elapsedRealtime()
-                    val nowW = System.currentTimeMillis()
                     save(
                         st.copy(
                             running = true,
-                            startedAtElapsed = nowE,
-                            bootWallAtStart = StopwatchMath.bootWall(nowW, nowE)
+                            startedAtElapsed = SystemClock.elapsedRealtime()
                         )
                     )
                 }, description = stringResource(R.string.stopwatch_start)) { Glyph("play", Blue, Modifier.size(28.dp)) }
