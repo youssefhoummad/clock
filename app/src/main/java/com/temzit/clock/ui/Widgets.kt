@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -275,17 +276,19 @@ fun PillButton(
     ) { content() }
 }
 
-/** Small round white button (lap, reset, add). */
+/** Small round white button (lap, reset, add). [elevation] lifts it off the page as a floating one. */
 @Composable
 fun RoundButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     description: String? = null,
+    elevation: Dp = 0.dp,
     content: @Composable () -> Unit
 ) {
     Box(
         modifier
             .size(64.dp)
+            .shadow(elevation, RoundedCornerShape(50))
             .background(CardBg, RoundedCornerShape(50))
             .semantics { if (description != null) contentDescription = description }
             .clickable(role = Role.Button, onClick = onClick),

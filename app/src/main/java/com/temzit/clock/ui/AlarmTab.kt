@@ -162,7 +162,10 @@ fun AlarmTab(onMenu: () -> Unit, selected: Set<Int>, onSelectedChange: (Set<Int>
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(horizontal = 24.dp, vertical = 16.dp)
-                .semantics { contentDescription = addLabel }
+                .semantics { contentDescription = addLabel },
+            // A soft lift, so the white circle separates from the page in light mode; in dark mode
+            // the card's own grey already does that work.
+            elevation = 6.dp
         ) {
             Glyph("plus", Blue, Modifier.size(26.dp))
         }
